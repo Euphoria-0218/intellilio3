@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON 数据编辑器</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"], 
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        .checkbox-group {
+            margin: 10px 0;
+        }
+        .question-item {
+            display: flex;
+            margin-bottom: 5px;
+        }
+        .question-item input {
+            flex-grow: 1;
+            margin-right: 5px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-top: 5px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f5f5f5;
+            border-radius: 4px;
+            white-space: pre-wrap;
+        }
+        .remove-btn {
+            background-color: #f44336;
+        }
+        .add-btn {
+            background-color: #2196F3;
+        }
+        .parse-btn {
+            background-color: #ff9800;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 15px;
+        }
+        .tab {
+            padding: 10px 15px;
+            cursor: pointer;
+            background-color: #f1f1f1;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            margin-right: 5px;
+            border-radius: 5px 5px 0 0;
+        }
+        .tab.active {
+            background-color: #4CAF50;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 0 0 5px 5px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <h1>JSON 数据编辑器</h1>
+    
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('edit')">表单编辑</div>
+        <div class="tab" onclick="switchTab('parse')">JSON解析</div>
+    </div>
+    
+    <div id="edit-tab" class="tab-content active">
+        <form id="jsonForm">
+            <div class="form-group">
+                <label for="opening_statement">开场白 (opening_statement):</label>
+                <textarea id="opening_statement" name="opening_statement"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>建议问题 (suggested_questions):</label>
+                <div id="suggested_questions_container">
+                    <!-- 动态添加的问题输入框会放在这里 -->
+                </div>
+                <button type="button" class="add-btn" onclick="addQuestion()">添加问题</button>
+            </div>
+            
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox" id="deepthinking_enabled" name="deepthinking_enabled">
+                    启用深度思考 (deepthinking_enabled)
+                </label>
+            </div>
+            
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox" id="websearch_enabled" name="websearch_enabled">
+                    启用网络搜索 (websearch_enabled)
+                </label>
+            </div>
+            
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox" id="upload_enabled" name="upload_enabled">
+                    启用文件上传 (upload_enabled)
+                </label>
+            </div>
+            
+            <div class="form-group">
+                <label for="upload_max_size">上传最大大小 (upload_max_size, 字节):</label>
+                <input type="number" id="upload_max_size" name="upload_max_size" min="0">
+            </div>
+            
+            <div class="form-group">
+                <label for="upload_max_flies">上传最大文件数 (upload_max_flies):</label>
+                <input type="number" id="upload_max_flies" name="upload_max_flies" min="0">
+            </div>
+            
+            <div class="form-group">
+                <label for="upload_accepted_types">接受的上传类型 (upload_accepted_types):</label>
+                <input type="text" id="upload_accepted_types" name="upload_accepted_types" placeholder="例如: .pdf,.doc,.jpg">
+            </div>
+            
+            <button type="button" onclick="generateJSON()">生成JSON</button>
+            <button type="button" onclick="loadSample()">加载示例数据</button>
+            <button type="reset">重置表单</button>
+        </form>
+    </div>
+    
+    <div id="parse-tab" class="tab-content">
+        <div class="form-group">
+            <label for="jsonInput">输入JSON字符串:</label>
+            <textarea id="jsonInput" placeholder='例如: {"opening_statement":"您好","suggested_questions":["问题1","问题2"],"deepthinking_enabled":true}'></textarea>
+        </div>
+        <button type="button" class="parse-btn" onclick="parseJSON()">解析JSON</button>
+        <div id="parseError" style="color: red; margin-top: 10px;"></div>
+    </div>
+    
+    <h2>结果:</h2>
+    <div id="result"></div>
+    
+    <script>
+        // 切换标签页
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            document.querySelector(`.tab[onclick="switchTab('${tabName}')"]`).classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+        }
+        
+        // 添加问题输入框
+        function addQuestion(question = '') {
+            const container = document.getElementById('suggested_questions_container');
+            const div = document.createElement('div');
+            div.className = 'question-item';
+            div.innerHTML = `
+                <input type="text" value="${question}" placeholder="输入建议问题">
+                <button type="button" class="remove-btn" onclick="this.parentElement.remove()">删除</button>
+            `;
+            container.appendChild(div);
+        }
+        
+        // 生成JSON
+        function generateJSON() {
+            const result = {
+                opening_statement: document.getElementById('opening_statement').value,
+                suggested_questions: [],
+                deepthinking_enabled: document.getElementById('deepthinking_enabled').checked,
+                websearch_enabled: document.getElementById('websearch_enabled').checked,
+                upload_enabled: document.getElementById('upload_enabled').checked,
+                upload_max_size: parseInt(document.getElementById('upload_max_size').value) || 0,
+                upload_max_flies: parseInt(document.getElementById('upload_max_flies').value) || 0,
+                upload_accepted_types: document.getElementById('upload_accepted_types').value
+            };
+            
+            // 收集所有建议问题
+            const questionInputs = document.querySelectorAll('#suggested_questions_container input[type="text"]');
+            questionInputs.forEach(input => {
+                if (input.value.trim() !== '') {
+                    result.suggested_questions.push(input.value.trim());
+                }
+            });
+            
+            // 显示结果
+            document.getElementById('result').textContent = JSON.stringify(result, null, 2);
+            
+            return result;
+        }
+        
+        // 解析JSON并填充表单
+        function parseJSON() {
+            const jsonInput = document.getElementById('jsonInput').value.trim();
+            const errorElement = document.getElementById('parseError');
+            errorElement.textContent = '';
+            
+            if (!jsonInput) {
+                errorElement.textContent = '请输入JSON字符串';
+                return;
+            }
+            
+            try {
+                const data = JSON.parse(jsonInput);
+                
+                // 填充表单
+                document.getElementById('opening_statement').value = data.opening_statement || '';
+                
+                const questionsContainer = document.getElementById('suggested_questions_container');
+                questionsContainer.innerHTML = '';
+                if (Array.isArray(data.suggested_questions)) {
+                    data.suggested_questions.forEach(q => addQuestion(q));
+                } else {
+                    addQuestion();
+                }
+                
+                document.getElementById('deepthinking_enabled').checked = !!data.deepthinking_enabled;
+                document.getElementById('websearch_enabled').checked = !!data.websearch_enabled;
+                document.getElementById('upload_enabled').checked = !!data.upload_enabled;
+                document.getElementById('upload_max_size').value = data.upload_max_size || 0;
+                document.getElementById('upload_max_flies').value = data.upload_max_flies || 0;
+                document.getElementById('upload_accepted_types').value = data.upload_accepted_types || '';
+                
+                // 显示结果
+                document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+                
+                // 切换到编辑标签页
+                switchTab('edit');
+            } catch (e) {
+                errorElement.textContent = 'JSON解析错误: ' + e.message;
+            }
+        }
+        
+        // 加载示例数据
+        function loadSample() {
+            const sampleData = {
+                opening_statement: "您好，请问有什么可以帮您？",
+                suggested_questions: [
+                    "如何使用这个系统？",
+                    "常见问题有哪些？",
+                    "如何联系客服？"
+                ],
+                deepthinking_enabled: true,
+                websearch_enabled: false,
+                upload_enabled: true,
+                upload_max_size: 10485760,
+                upload_max_flies: 5,
+                upload_accepted_types: ".pdf,.doc,.docx,.jpg,.png"
+            };
+            
+            // 填充表单
+            document.getElementById('opening_statement').value = sampleData.opening_statement;
+            
+            const questionsContainer = document.getElementById('suggested_questions_container');
+            questionsContainer.innerHTML = '';
+            sampleData.suggested_questions.forEach(q => addQuestion(q));
+            
+            document.getElementById('deepthinking_enabled').checked = sampleData.deepthinking_enabled;
+            document.getElementById('websearch_enabled').checked = sampleData.websearch_enabled;
+            document.getElementById('upload_enabled').checked = sampleData.upload_enabled;
+            document.getElementById('upload_max_size').value = sampleData.upload_max_size;
+            document.getElementById('upload_max_flies').value = sampleData.upload_max_flies;
+            document.getElementById('upload_accepted_types').value = sampleData.upload_accepted_types;
+            
+            // 显示结果
+            document.getElementById('result').textContent = JSON.stringify(sampleData, null, 2);
+        }
+        
+        // 初始加载时添加一个空的问题输入框
+        window.onload = function() {
+            addQuestion();
+        };
+    </script>
+</body>
+</html>

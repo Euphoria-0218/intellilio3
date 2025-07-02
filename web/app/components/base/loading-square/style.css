@@ -1,0 +1,65 @@
+.spinner {
+  --size: 2em; /* 通过修改这个变量控制整体大小 */
+  --border-width: calc(var(--size) * 0.05); /* 边框宽度自适应 */
+  width: var(--size);
+  height: var(--size);
+  --clr: #6366F1; /* 亮模式颜色 */
+  --clr-alpha: rgba(99, 102, 241, 0.2); /* 亮模式透明背景 */
+  animation: spinner 1.6s infinite ease;
+  transform-style: preserve-3d;
+  position: relative; /* 确保子元素定位正确 */
+}
+
+/* 黑夜模式颜色 */
+.dark .spinner {
+  --clr: #8B5CF6; /* 黑夜模式颜色 */
+  --clr-alpha: rgba(139, 92, 246, 0.2); /* 黑夜模式透明背景 */
+}
+
+.spinner > div {
+  background-color: var(--clr-alpha);
+  height: 100%;
+  position: absolute;
+  width: 100%;
+  border: var(--border-width) solid var(--clr);
+}
+
+.spinner div:nth-of-type(1) {
+  transform: translateZ(calc(var(--size) * -0.5)) rotateY(180deg);
+}
+
+.spinner div:nth-of-type(2) {
+  transform: rotateY(-270deg) translateX(50%);
+  transform-origin: top right;
+}
+
+.spinner div:nth-of-type(3) {
+  transform: rotateY(270deg) translateX(-50%);
+  transform-origin: center left;
+}
+
+.spinner div:nth-of-type(4) {
+  transform: rotateX(90deg) translateY(-50%);
+  transform-origin: top center;
+}
+
+.spinner div:nth-of-type(5) {
+  transform: rotateX(-90deg) translateY(50%);
+  transform-origin: bottom center;
+}
+
+.spinner div:nth-of-type(6) {
+  transform: translateZ(calc(var(--size) * 0.5));
+}
+
+@keyframes spinner {
+  0% {
+    transform: rotate(45deg) rotateX(-25deg) rotateY(25deg);
+  }
+  50% {
+    transform: rotate(45deg) rotateX(-385deg) rotateY(25deg);
+  }
+  100% {
+    transform: rotate(45deg) rotateX(-385deg) rotateY(385deg);
+  }
+}

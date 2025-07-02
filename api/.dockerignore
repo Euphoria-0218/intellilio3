@@ -1,0 +1,12 @@
+# 忽略 Python 编译生成的 .pyc 文件
+*.pyc
+*.zip
+
+
+# 忽略 Python 的 __pycache__ 目录
+.venv/
+__pycache__/
+
+.html
+
+storage/

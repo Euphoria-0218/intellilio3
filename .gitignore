@@ -1,0 +1,15 @@
+# 忽略 Python 编译生成的 .pyc 文件
+*.pyc
+*.zip
+*.tar
+.venv/
+# 忽略 Python 的 __pycache__ 目录
+__pycache__/
+
+# 忽略 Node.js 的依赖包目录
+node_modules/
+
+volumes/
+# 忽略 npm 的 lock 文件，如果你不想追踪它的话
+package-lock.json
+yarn.lock

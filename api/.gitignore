@@ -1,0 +1,15 @@
+server.log
+.vscode
+venv
+.venv/
+.pyc
+.idea/
+.DS_Store
+.git/
+
+*.pyc
+*.png
+
+__pycache__/
+
+keywords.txt

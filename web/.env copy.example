@@ -1,0 +1,12 @@
+NEXT_PUBLIC_BASE_CONSOLE_URL = 'http://223.2.10.145:8123'
+NEXT_PUBLIC_CAS_SERVICE_URL = "http://223.2.10.145:3123/login"
+NEXT_PUBLIC_CAS_SERVER = "https://authserver.nnu.edu.cn/authserver"
+
+NEXT_PUBLIC_BASE_CONSOLE_URL = 'http://127.0.0.1:8000'
+NEXT_PUBLIC_CAS_SERVICE_URL = "http://127.0.0.1:3123/login"
+NEXT_PUBLIC_CAS_SERVER = "https://authserver.nnu.edu.cn/authserver"
+
+
+NEXT_PUBLIC_BASE_CONSOLE_URL = '/console'
+NEXT_PUBLIC_CAS_SERVICE_URL = "http://aigc.nnu.edu.cn/login"
+NEXT_PUBLIC_CAS_SERVER = "https://authserver.nnu.edu.cn/authserver"

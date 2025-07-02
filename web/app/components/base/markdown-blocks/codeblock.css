@@ -1,0 +1,6 @@
+/* 更精确地匹配语法高亮块的容器 */
+pre[class*="language-"],
+code[class*="language-"] {
+  width: 100% !important;
+  display: block;
+}

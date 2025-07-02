@@ -1,0 +1,1 @@
+from app.api.open.open_profile_router import open_profile_router

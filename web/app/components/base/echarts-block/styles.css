@@ -1,0 +1,6 @@
+.echarts-full-modal .ant-modal-body {
+    padding: 0;
+    height: 70vh;
+    display: flex;
+    flex-direction: column;
+}

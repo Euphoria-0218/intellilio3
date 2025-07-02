@@ -1,0 +1,26 @@
+.ant-image-preview-close {
+    background: #00000000 !important;
+}
+
+.ant-image-mask-info {
+    visibility: hidden !important;
+    font-size: 0 !important;
+}
+
+.ant-image-mask-info span {
+    visibility: visible !important;
+    font-size: 20px !important;
+}
+
+/* 强制消除Antd Image组件的默认间距 */
+.ant-image {
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+}
+
+.ant-image img {
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+}

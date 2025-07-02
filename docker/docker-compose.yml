@@ -1,0 +1,72 @@
+services:
+  # PostgreSQL 服务
+  nnudb2:
+    image: postgres:15-alpine
+    restart: always
+    ports:
+      - "5123:5432"
+    environment:
+      POSTGRES_PASSWORD: nnu123456
+      POSTGRES_DB: nnu_deepseek
+      POSTGRES_USER: nnu_deepseek
+    command: >
+      postgres -c 'max_connections=${POSTGRES_MAX_CONNECTIONS:-500}'
+               -c'shared_buffers=${POSTGRES_SHARED_BUFFERS:-256MB}'
+               -c 'work_mem=${POSTGRES_WORK_MEM:-16MB}'
+               -c'maintenance_work_mem=${POSTGRES_MAINTENANCE_WORK_MEM:-256MB}'
+               -c 'effective_cache_size=${POSTGRES_EFFECTIVE_CACHE_SIZE:-4096MB}'
+    volumes:
+      - ./volumes/postgres_data:/var/lib/postgresql/data
+    networks:
+      - nnu-network2
+
+  # The redis cache.
+  nnuredis2:
+    image: redis:6-alpine
+    restart: always
+    # ports:
+    #   - "6383:6379"
+    volumes:
+      - ./volumes/redis_data:/data
+    environment:
+      REDIS_PASSWORD: nnu123456
+    command: sh -c 'echo "requirepass $$REDIS_PASSWORD" > /data/redis.conf && redis-server /data/redis.conf --appendonly yes'
+    networks:
+      - nnu-network2
+
+  # FastAPI 应用服务
+  nnuapi2:
+    image: nnuai:intellilion-api-3.0
+    restart: always
+    ports:
+      - "8123:8123"
+    depends_on:
+      - nnudb2  
+      - nnuredis2
+
+    command: sh -c "python /app/init_db.py && gunicorn -w 2 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8123 --threads 4 --worker-connections 1000 --max-requests 10000 --max-requests-jitter 1000 main:app"
+    volumes:
+      - ./volumes/data/storage:/app/volumes/storage
+      - ./volumes/data/.env:/app/.env
+      - ./volumes/data/log:/app/volumes/log
+    networks:
+      - nnu-network2
+
+
+  nnuweb2:
+    image: nnuai:intellilion-web-3.0
+    restart: always
+    ports:
+      - "3123:3123"
+    depends_on:
+      - nnuapi2
+    environment:
+      - PORT=3123
+      - CAS_SERVICE_URL=http://aigc.nnu.edu.cn/login
+      - CAS_SERVER=https://authserver.nnu.edu.cn/authserver
+    networks:
+      - nnu-network2
+
+networks:
+  nnu-network2:
+    driver: bridge

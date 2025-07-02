@@ -1,0 +1,155 @@
+.mermaid-editor-modal .ant-modal-body {
+    padding: 0;
+    height: 70vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.mermaid-editor-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.editor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 4px;
+    border-bottom: 1px solid #f0f0f0;
+    background: #fff;
+    z-index: 1;
+}
+
+.editor-content {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+}
+
+.code-editor, .preview-container {
+    flex: 0.4;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.code-editor {
+    border-right: 1px solid #f0f0f0;
+}
+
+.editor-toolbar {
+    padding: 8px 16px;
+    background: #fafafa;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.error-badge {
+    background: #ff4d4f;
+    color: white;
+    padding: 0 6px;
+    border-radius: 10px;
+    font-size: 12px;
+    margin-left: 8px;
+}
+
+.code-input {
+    flex: 1;
+    padding: 16px;
+    border: none;
+    resize: none;
+    outline: none;
+    font-family: monospace;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    background: #f5f5f5;
+}
+
+.preview-content {
+    flex: 0.6;
+    padding: 16px;
+    overflow: auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f5f5f5;
+}
+
+.mermaid-diagram {
+    max-width: 100%;
+    max-height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.loading-state, .empty-state, .error-state {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: #888;
+}
+
+.error-state {
+    color: #ff4d4f;
+    text-align: center;
+    padding: 20px;
+}
+
+.error-message {
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.error-hint {
+    color: #888;
+    font-size: 14px;
+}
+
+/* Responsive layout */
+@media (max-width: 768px) {
+    .editor-content {
+        flex-direction: column;
+    }
+    .code-editor {
+        border-right: none;
+        border-bottom: 1px solid #f0f0f0;
+    }
+}
+
+.zoom-controls {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 10;
+}
+
+.no-outline {
+    outline: none !important;
+  }
+  
+  .no-outline:focus {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+
+svg[id^="mermaid-"] {
+    min-width: 40vw;
+    min-height: 48vh;
+}
+
+.mermaid {
+    width: 900px;
+    margin: auto;
+}
