@@ -13,33 +13,18 @@ class SystemSettings(BaseSettings):
     """
     系统级设置
     """
+
     ENABLE_USER_LOGIN_WITH_EMAIL: bool = Field(
-        description="是否允许用户使用邮箱登录",
-        default=False
+        description="是否允许用户使用邮箱登录", default=False
     )
 
     ENABLE_USER_LOGIN_WITH_CAS: bool = Field(
-        description="是否允许用户使用CAS登录",
-        default=True
+        description="是否允许用户使用CAS登录", default=True
     )
 
-    ENABLE_USER_REGISTER: bool = Field(
-        description="是否允许用户注册",
-        default=True
-    )
-    
-    SYSTEM_VERSION: str = Field(
-        description="系统版本",
-        default="3.0.0beta"
-    )
-    
-    
+    ENABLE_USER_REGISTER: bool = Field(description="是否允许用户注册", default=True)
 
-
-
-
-
-
+    SYSTEM_VERSION: str = Field(description="系统版本", default="3.0.0beta")
 
 
 class ServerConfig(BaseSettings):
@@ -71,38 +56,38 @@ class ServerConfig(BaseSettings):
         description="前端地址",
         default="http://127.0.0.1:3123",
     )
-    
+
     SERVER_CORS_URL: str = Field(
         description="跨域选项",
         default="*",
     )
-    
-    SERVER_PLATFORM_CONSOLE_URL:str = Field(
+
+    SERVER_PLATFORM_CONSOLE_URL: str = Field(
         description="后台地址",
         default="http://223.2.21.14:5184/v1",
     )
-    
-    SERVER_APIKEY:str = Field(
+
+    SERVER_APIKEY: str = Field(
         description="开放apikey",
         default="nnuai123456",
     )
-    
+
     SERVER_SECRET_KEY: str = Field(
         description="加密密钥",
         default="nnuai123456",
     )
-    
+
     SERVER_EMAIL_ENABLED: bool = Field(
         description="是否启用邮件发送",
         default=True,
     )
-    
+
     SERVER_DEFAULT_APP_API_KEY: str = Field(
         description="默认应用API密钥",
         default="app-qyx5Krr5VAjssKJNsP8sLD4x",
     )
-    
-    
+
+
 class LogConfig(BaseSettings):
     """
     日志配置
@@ -123,13 +108,14 @@ class LogConfig(BaseSettings):
         default=1024 * 1024 * 10,
     )
 
-    @field_validator('LOG_FILE', mode='before')
-    def validate_paths(cls, v):
+    @field_validator("LOG_FILE", mode="before")
+    def validate_log_paths(cls, v):
         """验证路径是否存在，如果不存在则创建"""
-        dir_path = os.path.dirname(v) if '.' in os.path.basename(v) else v
+        dir_path = os.path.dirname(v) if "." in os.path.basename(v) else v
         # 创建目录（如果不存在）
         os.makedirs(dir_path, exist_ok=True)
         return v
+
 
 class FileSystemConfig(BaseSettings):
     """
@@ -145,27 +131,24 @@ class FileSystemConfig(BaseSettings):
         description="本地文件系统路径",
         default="./volumes/storage",
     )
-    
+
     APP_ICON_PATH: str = Field(
         description="应用图标路径",
         default="./volumes/storage/apps_icon",
     )
-    
+
     FILE_SYSTEM_S3_ENDPOINT_URL: str = Field(
         description="S3文件系统端点URL",
         default="",
     )
-    
-    @field_validator('FILE_SYSTEM_LOCAL_PATH', 'APP_ICON_PATH', mode='before')
-    def validate_paths(cls, v):
+
+    @field_validator("FILE_SYSTEM_LOCAL_PATH", "APP_ICON_PATH", mode="before")
+    def validate_file_paths(cls, v):
         """验证路径是否存在，如果不存在则创建"""
-        dir_path = os.path.dirname(v) if '.' in os.path.basename(v) else v
+        dir_path = os.path.dirname(v) if "." in os.path.basename(v) else v
         # 创建目录（如果不存在）
         os.makedirs(dir_path, exist_ok=True)
         return v
-
-
-
 
 
 class RedisConfig(BaseSettings):
@@ -193,11 +176,12 @@ class SQLConfig(BaseSettings):
     """
     数据库系统配置
     """
-    SQL_SCHEME : str = Field(
+
+    SQL_SCHEME: str = Field(
         description="数据库类型",
         default="postgresql",
     )
-    
+
     SQL_HOST: str = Field(
         description="数据库主机地址",
         default="127.0.0.1",
@@ -222,7 +206,6 @@ class SQLConfig(BaseSettings):
         description="数据库名称",
         default="nnu_deepseek",
     )
-
 
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> PostgresDsn:
@@ -279,57 +262,56 @@ class CasServiceConfig(BaseSettings):
     )
 
 
-
 class SMTPConfig(BaseSettings):
     """
     SMTP配置
     """
-    
+
     SMTP_TLS: bool = Field(
         description="是否使用TLS加密",
         default=True,
     )
-    
+
     SMTP_SSL: bool = Field(
         description="是否使用SSL加密",
         default=False,
     )
-    
+
     SMTP_PORT: int = Field(
         description="SMTP端口",
         default=587,
     )
-    
+
     SMTP_HOST: str = Field(
         description="SMTP主机地址",
         default="smtp.qq.com",
     )
-    
+
     SMTP_USER: str = Field(
         description="SMTP用户名",
         default="",
     )
-    
+
     SMTP_PASSWORD: str = Field(
         description="SMTP密码 或授权码",
         default="",
     )
-    
+
     EMAILS_FROM_EMAIL: EmailStr = Field(
         description="发件人邮箱",
         default="1570585752@qq.com",
     )
-    
+
     EMAILS_FROM_NAME: EmailStr = Field(
         description="发件人名称",
         default="1570585752@qq.com",
     )
-    
+
     EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = Field(
         description="重置密码链接过期时间（小时）",
         default=2,
     )
-    
+
     TEST_EMAIL: EmailStr = Field(
         description="测试邮箱",
         default="1570585752@qq.com",
@@ -338,9 +320,9 @@ class SMTPConfig(BaseSettings):
     @model_validator(mode="after")
     def _set_default_emails_from(self) -> Self:
         if not self.EMAILS_FROM_NAME:
-            self.EMAILS_FROM_NAME = 'NNUAIGC@qq.com'
+            self.EMAILS_FROM_NAME = "NNUAIGC@qq.com"
         return self
-    
+
     @property
     def emails_enabled(self) -> bool:
         return bool(self.SMTP_HOST and self.EMAILS_FROM_EMAIL)
@@ -367,23 +349,22 @@ class DefaultUserConfig(BaseSettings):
     )
 
 
-
 class ChangelogConfig(BaseSettings):
     """
     ChangeLog配置
     """
-    
+
     CHANGELOG_FILE_PATH: str = Field(
         description="ChangeLog文件",
         default="./volumes/storage/changelog/changelog.json",
     )
-    
+
 
 class SiliconFlowConfig(BaseSettings):
     """
     SiliconFlow配置
     """
-    
+
     SILICONFLOW_API_KEY: str = Field(
         description="SiliconFlow API密钥",
         default="",
@@ -399,7 +380,7 @@ class TongYiQwenConfig(BaseSettings):
     """
     通义千问配置
     """
-    
+
     TONGYI_QWEN_API_KEY: str = Field(
         description="通义千问 API密钥",
         default="",
@@ -409,11 +390,6 @@ class TongYiQwenConfig(BaseSettings):
         description="通义千问 API URL",
         default="https://dashscope.aliyuncs.com/compatible-mode/v1",
     )
-
-
-
-
-
 
 
 class Config(
@@ -429,13 +405,13 @@ class Config(
     LogConfig,
     DefaultUserConfig,
     SiliconFlowConfig,
-    TongYiQwenConfig
+    TongYiQwenConfig,
 ):
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
-        env_ignore_empty=True
+        env_ignore_empty=True,
     )
 
 
@@ -445,17 +421,19 @@ def generate_env_file(config: Config):
             value = getattr(config, field)
             f.write(f"{field}={value}\n")
 
+
 def compress_log(log_file):
     """压缩日志文件"""
-    with open(log_file, 'rb') as f_in:
-        with gzip.open(f"{log_file}.gz", 'wb') as f_out:
+    with open(log_file, "rb") as f_in:
+        with gzip.open(f"{log_file}.gz", "wb") as f_out:
             f_out.writelines(f_in)
     os.remove(log_file)
 
-def setup_logging(log_file, max_bytes=200*1024*1024, backup_count=5):
+
+def setup_logging(log_file, max_bytes=200 * 1024 * 1024, backup_count=5):
     """设置日志，支持滚动和压缩"""
     log_format = "%(asctime)s - %(levelname)s - %(message)s"
-    
+
     # 自定义处理器，在滚动时压缩旧日志
     class CompressingRotatingFileHandler(RotatingFileHandler):
         def doRollover(self):
@@ -472,14 +450,12 @@ def setup_logging(log_file, max_bytes=200*1024*1024, backup_count=5):
         format=log_format,
         handlers=[
             CompressingRotatingFileHandler(
-                log_file, 
-                maxBytes=max_bytes, 
-                backupCount=backup_count,
-                encoding='utf-8' 
+                log_file, maxBytes=max_bytes, backupCount=backup_count, encoding="utf-8"
             ),
             logging.StreamHandler(),
         ],
     )
+
 
 settings = Config()
 
