@@ -235,22 +235,18 @@ async def register(
                 msg="注册成功，请在邮箱中激活账号"
             ).model_dump()
         return ResponseModel.success(msg="注册成功").model_dump()
+    except HTTPException as e:
+        session.rollback()
+        logger.error(f"注册失败: {e.detail}")
+        raise e
     except Exception as e:
         session.rollback()
         logger.error(f"注册失败: {e}")
-        if (
-            str(e) != "400: Email already registered"
-            and str(e) != "400: Invalid client type"
-        ):
-            user = UserManager.get_user_by_email(
-                session, userRegisterInfo.email
-            )  # 出现错误时防止注册信息已经创建无法重新注册
-            if user:
-                UserManager.delete_user(session, user.id)
-        if str(e) == "400: Email already registered":
-            raise HTTPException(status_code=400, detail="邮箱已被注册")
-        if str(e) == "400: Invalid client type":
-            raise HTTPException(status_code=400, detail="邀请码错误")
+        user = UserManager.get_user_by_email(
+            session, userRegisterInfo.email
+        )  # 出现错误时防止注册信息已经创建无法重新注册
+        if user:
+            UserManager.delete_user(session, user.id)
         raise HTTPException(status_code=500, detail="注册失败")
 
 
