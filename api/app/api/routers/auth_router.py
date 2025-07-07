@@ -165,9 +165,12 @@ async def local_Login(request: Request, user: UserLogin, session: SessionDep):
             },
             msg="Local login successful",
         ).model_dump()
+    except HTTPException as e:
+        logger.warning(str(e))
+        raise e
     except NotFoundError as e:
         logger.warning(str(e))
-        return ResponseModel.error(code=200, detail="用户名或密码错误")
+        raise HTTPException(status_code=404, detail="用户名或密码错误")
     except DBError as e:
         logger.error(str(e))
         raise HTTPException(status_code=500, detail="数据库操作失败")

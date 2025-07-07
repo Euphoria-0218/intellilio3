@@ -10,11 +10,14 @@ from app.schemas.error import NotFoundError, DBError
 
 logger = logging.getLogger(__name__)
 
+
 class UserManager:
     @staticmethod
-    def local_login(session: Session, user: UserLogin , ip: str) -> User:
+    def local_login(session: Session, user: UserLogin, ip: str) -> User:
         try:
-            local_user = session.exec(select(User).where(User.email == user.email)).first()
+            local_user = session.exec(
+                select(User).where(User.email == user.email)
+            ).first()
             if local_user and local_user.verify_local_user_password(user.password):
                 local_user.last_login_at = utc_now_datetime()
                 local_user.last_login_ip = ip
@@ -26,31 +29,27 @@ class UserManager:
         except Exception as e:
             session.rollback()
             logger.error(f"local_login error: {e}")
-            raise DBError(f"登录失败: {e}")
-        
-        
+            raise NotFoundError(f"登录失败: {e}")
 
     @staticmethod
-    def create_local_user(session: Session, email: str, name: str, password: str, role: str, status: str) -> User | None:
+    def create_local_user(
+        session: Session, email: str, name: str, password: str, role: str, status: str
+    ) -> User | None:
         """
         根据账号密码创建用户
         仅做创建，不对内容进行审查
         """
         new_user = User.create_local_user(
-            email=email,
-            name=name,
-            password=password,
-            role=role,
-            status=status
+            email=email, name=name, password=password, role=role, status=status
         )
         session.add(new_user)
         session.commit()
         return new_user
-    
-    
 
     @staticmethod
-    def create_cas_user(session: Session, cas_id: str, name: str, role: str) -> User | None:
+    def create_cas_user(
+        session: Session, cas_id: str, name: str, role: str
+    ) -> User | None:
         """
         根据cassid创建用户
         """
@@ -58,29 +57,18 @@ class UserManager:
         session.add(new_user)
         session.commit()
         return new_user
-    
-    
-    
+
     @staticmethod
     def get_user_by_email(session: Session, email: str) -> User | None:
         return session.exec(select(User).where(User.email == email)).first()
-    
-    
 
     @staticmethod
     def get_user_by_cas_id(session: Session, cas_id: str) -> User | None:
         return session.exec(select(User).where(User.cas_id == cas_id)).first()
-    
-    
-
-
 
     @staticmethod
     def get_user_by_id(session: Session, id: str) -> User | None:
         return session.exec(select(User).where(User.id == id)).first()
-    
-    
-
 
     @staticmethod
     def upate_user_name(session: Session, user_id: str, new_name: str) -> User | None:
@@ -92,13 +80,11 @@ class UserManager:
             session.refresh(user)
             return user
         return None
-    
-    
-
-
 
     @staticmethod
-    def update_user_status(session: Session, user_id: str, new_status: UserStatus) -> User | None:
+    def update_user_status(
+        session: Session, user_id: str, new_status: UserStatus
+    ) -> User | None:
         user = session.exec(select(User).where(User.id == user_id)).first()
         if user:
             user.status = new_status
@@ -107,10 +93,11 @@ class UserManager:
             session.refresh(user)
             return user
         return None
-    
-    
+
     @staticmethod
-    def reset_user_password(session: Session, user_id: str, new_password: str) -> User | None:
+    def reset_user_password(
+        session: Session, user_id: str, new_password: str
+    ) -> User | None:
         user = session.exec(select(User).where(User.id == user_id)).first()
         if user:
             user.password = hashed_password_with_salt(new_password)
@@ -119,10 +106,11 @@ class UserManager:
             session.refresh(user)
             return user
         return None
-        
-        
+
     @staticmethod
-    def update_user_last_login(session: Session, user_id: str, last_login_at, last_login_ip) -> User | None:
+    def update_user_last_login(
+        session: Session, user_id: str, last_login_at, last_login_ip
+    ) -> User | None:
         user = session.exec(select(User).where(User.id == user_id)).first()
         if user:
             user.last_login_at = last_login_at
@@ -132,8 +120,7 @@ class UserManager:
             session.refresh(user)
             return user
         return None
-        
-        
+
     @staticmethod
     def delete_user(session: Session, user_id: str) -> bool:
         user = session.exec(select(User).where(User.id == user_id)).first()
@@ -142,8 +129,7 @@ class UserManager:
             session.commit()
             return True
         return False
-    
-    
+
     @staticmethod
     def get_user_base_info(session: Session, user_id: str) -> User | None:
         user = session.exec(select(User).where(User.id == user_id)).first()
@@ -156,7 +142,7 @@ class UserManager:
                 "auth_type": user.auth_type,
             }
         return None
-    
+
     @staticmethod
     def update_user_icon(session: Session, user_id: str, icon_id: str):
         user = session.exec(select(User).where(User.id == user_id)).first()
@@ -167,16 +153,15 @@ class UserManager:
             session.refresh(user)
             return user
         return None
-    
+
     @staticmethod
     def update_user_base_name(session: Session, user_id: str, name: str):
-        
-        
+
         user = session.exec(select(User).where(User.id == user_id)).first()
         if user:
             if user.auth_type != AuthType.LOCAL:
                 raise DBError("非本地用户无法修改用户名")
-            
+
             user.name = name
             session.add(user)
             session.commit()
