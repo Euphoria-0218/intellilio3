@@ -1,9 +1,20 @@
 from fastapi import APIRouter, Depends, Query, Request, HTTPException
 from sqlalchemy.orm import Session
 from sqlmodel import select
-from app.core.email.email import generate_new_account_email, generate_auth_token, generate_reset_password_email, send_email, verify_auth_token
+from app.core.email.email import (
+    generate_new_account_email,
+    generate_auth_token,
+    generate_reset_password_email,
+    send_email,
+    verify_auth_token,
+)
 from app.db import SessionDep
-from app.schemas.auth import UserLogin, UserQuickResetPassword, UserRegister, UserResetPassword
+from app.schemas.auth import (
+    UserLogin,
+    UserQuickResetPassword,
+    UserRegister,
+    UserResetPassword,
+)
 from app.schemas.profile import UserInfo, UserProfileSchemas
 from app.core.auth.cas_auth import verify_cas_ticket
 from app.core.auth.token import (
@@ -33,11 +44,14 @@ logger = logging.getLogger(__name__)
 
 auth_router = APIRouter()
 
-#南京师范大学cas登录认证接口
+
+# 南京师范大学cas登录认证接口
 @auth_router.get("/cas/login")
 @limiter.limit("5/minute")
 async def get(
-    request: Request, session: SessionDep, ticket: str = Query(None),
+    request: Request,
+    session: SessionDep,
+    ticket: str = Query(None),
 ):
     try:
         if not ticket:
@@ -51,7 +65,7 @@ async def get(
             login_time = utc_now_datetime()
 
             user = UserManager.get_user_by_cas_id(session, user_cas_id)
-            
+
             if user is None:
                 # 如果用户不存在，创建新用户
                 user = UserManager.create_cas_user(
@@ -60,32 +74,28 @@ async def get(
                     name=user_name,
                     role=set_role_by_identity_id(user_cas_id),
                 )
-                
+
                 # 创建用户详细信息
-                default_user_info = UserInfo( 
-                                            description=None,
-                                            grade=None,
-                                            major=None,
-                                            college=None
-                                            )   
-                
+                default_user_info = UserInfo(
+                    description=None, grade=None, major=None, college=None
+                )
+
                 user_profile = UserProfileSchemas(
-                                        user_id=str(user.id),
-                                        user_info=default_user_info,
-                                        personalized_info=""
-                                        )
-                
-                
-                
+                    user_id=str(user.id),
+                    user_info=default_user_info,
+                    personalized_info="",
+                )
+
                 ProfileManager.create_profile(session, user_profile)
 
             # 更新用户登录信息
-            UserManager.update_user_last_login(session, user.id, login_time, current_user_ip)
+            UserManager.update_user_last_login(
+                session, user.id, login_time, current_user_ip
+            )
 
             if user.is_banned:
                 return ResponseModel.error(msg="User is banned", code=401).model_dump()
 
-            
             # user: User
             jwt_data = {
                 "id": str(user.id),
@@ -93,27 +103,29 @@ async def get(
                 "role": user.role,
                 "status": user.status,
                 "client_type": "web",
-                "ip":current_user_ip
+                "ip": current_user_ip,
             }
 
             # 创建 JWT 访问令牌
             access_token = create_access_token(jwt_data)
             refresh_token = create_refresh_token(jwt_data)
 
-            return ResponseModel.success(data={
-                "access_token": access_token,
-                "refresh_token": refresh_token,
-                "token_type": "bearer"
-            }, msg="CAS validation successful").model_dump()
+            return ResponseModel.success(
+                data={
+                    "access_token": access_token,
+                    "refresh_token": refresh_token,
+                    "token_type": "bearer",
+                },
+                msg="CAS validation successful",
+            ).model_dump()
         else:
             return ResponseModel.error(msg="Invalid credentials", code=401).model_dump()
-        
-        
+
     except SQLAlchemyError as e:
         session.rollback()
         logger.error("Database error: %s", e)
         raise HTTPException(status_code=500, detail="Database error")
-    
+
     except Exception as e:
         # 处理请求过程中出现的错误
         logger.error("CAS validation error: %s", e)
@@ -131,25 +143,28 @@ async def local_Login(request: Request, user: UserLogin, session: SessionDep):
         if user_data:
             if user_data.status == UserStatus.BANNED:
                 raise HTTPException(status_code=401, detail="用户被封禁")
-            elif user_data.status == UserStatus.PENNING: 
+            elif user_data.status == UserStatus.PENNING:
                 raise HTTPException(status_code=401, detail="账户未激活")
-        else: 
+        else:
             raise NotFoundError("用户名或密码错误")
         jwt_data = {
-                "id": str(user_data.id),
-                "name": user_data.name,
-                "role": user_data.role,
-                "status": user_data.status,
-                "client_type": user.client_type,
-                "ip":client_ip
+            "id": str(user_data.id),
+            "name": user_data.name,
+            "role": user_data.role,
+            "status": user_data.status,
+            "client_type": user.client_type,
+            "ip": client_ip,
         }
         access_token = create_access_token(jwt_data)
         refresh_token = create_refresh_token(jwt_data)
-        return ResponseModel.success(data={
-            "access_token": access_token,
-            "refresh_token": refresh_token,
-            "token_type": "bearer"
-        }, msg="Local login successful").model_dump()
+        return ResponseModel.success(
+            data={
+                "access_token": access_token,
+                "refresh_token": refresh_token,
+                "token_type": "bearer",
+            },
+            msg="Local login successful",
+        ).model_dump()
     except NotFoundError as e:
         logger.warning(str(e))
         return ResponseModel.error(code=200, detail="用户名或密码错误")
@@ -171,90 +186,100 @@ async def register(
     try:
         if userRegisterInfo.invitation_code != "nnuai2025":
             raise HTTPException(status_code=400, detail="Invalid client type")
-        
-        
+
         db_user = UserManager.get_user_by_email(session, userRegisterInfo.email)
-        if db_user: 
+        if db_user:
             raise HTTPException(status_code=400, detail="Email already registered")
-        
+
         if settings.SERVER_EMAIL_ENABLED:
             user = User.create_local_user(
                 email=userRegisterInfo.email,
-                name=userRegisterInfo.name, 
-                password=userRegisterInfo.password, 
+                name=userRegisterInfo.name,
+                password=userRegisterInfo.password,
                 role=UserRole.NORMAL,
-                status=UserStatus.PENNING
-                )
-        
+                status=UserStatus.PENNING,
+            )
+
         else:
             user = User.create_local_user(
                 email=userRegisterInfo.email,
-                name=userRegisterInfo.name, 
-                password=userRegisterInfo.password, 
+                name=userRegisterInfo.name,
+                password=userRegisterInfo.password,
                 role=UserRole.NORMAL,
-                status=UserStatus.ACTIVATE
+                status=UserStatus.ACTIVATE,
             )
-        
-        default_user_info = UserInfo( 
-                                description=None,
-                                grade=None,
-                                major=None,
-                                college=None
-                                    )
-        
+
+        default_user_info = UserInfo(
+            description=None, grade=None, major=None, college=None
+        )
+
         user_profile = UserProfileSchemas(
-                                user_id=str(user.id),
-                                user_info=default_user_info,
-                                personalized_info=""
-                                )
-        
+            user_id=str(user.id), user_info=default_user_info, personalized_info=""
+        )
+
         if not ProfileManager.create_profile(session, user_profile):
             raise HTTPException(status_code=500, detail="Failed to create profile")
 
         session.add(user)
         session.commit()
-        
-        
+
         if settings.SERVER_EMAIL_ENABLED and settings.SERVER_EMAIL_ENABLED:
             email_token = generate_auth_token(user.email)
-            email_data = generate_new_account_email(user.email, user.name,email_token)
-            send_email(email_to=user.email, subject=email_data.subject, html_content=email_data.html_content)
-            return ResponseModel.success(msg="注册成功，请在邮箱中激活账号").model_dump()
+            email_data = generate_new_account_email(user.email, user.name, email_token)
+            send_email(
+                email_to=user.email,
+                subject=email_data.subject,
+                html_content=email_data.html_content,
+            )
+            return ResponseModel.success(
+                msg="注册成功，请在邮箱中激活账号"
+            ).model_dump()
         return ResponseModel.success(msg="注册成功").model_dump()
-    
+
     except Exception as e:
         session.rollback()
         logger.error(f"注册失败: {e}")
+        user = UserManager.get_user_by_email(
+            session, userRegisterInfo.email
+        )  # 出现错误时防止注册信息已经创建无法重新注册
+        if user:
+            UserManager.delete_user(session, user.id)
         raise HTTPException(status_code=500, detail="注册失败")
-    
-    
+
 
 @auth_router.post("/local/reset-password")
 @limiter.limit("2/minute")
-async def reset_password(request: Request , reset_info:UserResetPassword, session: SessionDep):
-    
+async def reset_password(
+    request: Request, reset_info: UserResetPassword, session: SessionDep
+):
+
     user = UserManager.get_user_by_email(session, reset_info.email)
     if not user:
         raise HTTPException(status_code=404, detail="用户不存在")
-    
+
     if user.verify_local_user_password(reset_info.password):
         raise HTTPException(status_code=400, detail="新密码不能与旧密码")
-    
-    
+
     if settings.SERVER_EMAIL_ENABLED and settings.SERVER_EMAIL_ENABLED:
-        if not UserManager.reset_user_password(session,user.id, reset_info.password):
+        if not UserManager.reset_user_password(session, user.id, reset_info.password):
             raise HTTPException(status_code=500, detail="重置密码失败")
-        
+
         if not UserManager.update_user_status(session, user.id, UserStatus.PENNING):
             raise HTTPException(status_code=500, detail="重置密码失败")
-        
+
         email_token = generate_auth_token(user.email)
-        email_data = generate_reset_password_email(email_to=user.email, email=user.email, token=email_token)
-        send_email(email_to=user.email, subject=email_data.subject, html_content=email_data.html_content)
-        
+        email_data = generate_reset_password_email(
+            email_to=user.email, email=user.email, token=email_token
+        )
+        send_email(
+            email_to=user.email,
+            subject=email_data.subject,
+            html_content=email_data.html_content,
+        )
+
         return ResponseModel.success(msg="重置成功，请在邮箱中确认").model_dump()
-    
-    if UserManager.reset_user_password(session,user.id, reset_info.password):
+
+    if UserManager.reset_user_password(session, user.id, reset_info.password):
         return ResponseModel.success(msg="重置成功").model_dump()
     else:
         raise HTTPException(status_code=400, detail="重置失败")
@@ -263,26 +288,23 @@ async def reset_password(request: Request , reset_info:UserResetPassword, sessio
 @auth_router.post("/local/quick-reset-password")
 @limiter.limit("2/minute")
 async def quick_reset_password(
-                               request: Request,
-                               reset_info:UserQuickResetPassword,
-                               session: SessionDep,
-                               payload: UserPayloadDep
-                               ):
-    
+    request: Request,
+    reset_info: UserQuickResetPassword,
+    session: SessionDep,
+    payload: UserPayloadDep,
+):
+
     user = UserManager.get_user_by_id(session, payload["id"])
     if not user:
         raise HTTPException(status_code=404, detail="用户不存在")
 
     if not user.verify_local_user_password(reset_info.old_password):
         raise HTTPException(status_code=400, detail="源密码错误")
-    
-    if UserManager.reset_user_password(session,user.id, reset_info.new_password):
+
+    if UserManager.reset_user_password(session, user.id, reset_info.new_password):
         return ResponseModel.success(msg="重置成功")
     else:
         raise HTTPException(status_code=400, detail="重置失败")
-
-
-
 
 
 @auth_router.post("/auth/verify")
@@ -294,31 +316,30 @@ async def reset_password_by_token(request: Request, token: str, session: Session
     email = verify_auth_token(token)
     if not email:
         raise HTTPException(status_code=400, detail="无效的token")
-    
+
     user = UserManager.get_user_by_email(session, email)
 
     if not user:
         raise HTTPException(status_code=400, detail="用户不存在")
-    
+
     if UserManager.update_user_status(session, user.id, UserStatus.ACTIVATE):
         return ResponseModel.success(msg="用户状态已更新为激活").model_dump()
 
 
-
 @auth_router.get("/token/verify")
-async def verify_access_token_route(
-    request: Request ,payload: UserPayloadDep
-):
+async def verify_access_token_route(request: Request, payload: UserPayloadDep):
     """
     验证 JWT 令牌
     """
-    return ResponseModel.success(data="Access granted", msg="Access granted").model_dump() 
+    return ResponseModel.success(
+        data="Access granted", msg="Access granted"
+    ).model_dump()
 
 
 @auth_router.get("/token/refresh")
 @limiter.limit("5/day")
 async def refresh_token_route(
-    request: Request, 
+    request: Request,
     session: SessionDep,
     payload: dict = Depends(verify_refresh_token),
 ):
@@ -328,13 +349,16 @@ async def refresh_token_route(
     user = UserManager.get_user_by_id(session, payload["id"])
     if not user:
         raise HTTPException(status_code=403, detail="Access denied")
-        
+
     if user.is_banned:
         raise HTTPException(status_code=403, detail="User is banned")
-    
+
     new_access_token = create_access_token(data=payload)
 
-    return ResponseModel.success(data={
+    return ResponseModel.success(
+        data={
             "access_token": new_access_token,
             "token_type": "bearer",
-    }, msg="Token refreshed successfully").model_dump()
+        },
+        msg="Token refreshed successfully",
+    ).model_dump()
