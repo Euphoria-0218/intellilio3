@@ -135,7 +135,7 @@ const AppCard: React.FC<AppCardProps> = ({
                                 ))}
                                 {app.tags.length > 2 && (
                                     <Badge 
-                                        variant="outline"
+                                        variant="secondary"
                                         className="text-[10px]"
                                     >
                                         +{app.tags.length - 2}

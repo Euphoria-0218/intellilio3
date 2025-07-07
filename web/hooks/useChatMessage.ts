@@ -406,7 +406,8 @@ export const useChatMessage = ({
                             updateMessage(messageId, {
                                 status: 'completed',
                                 conversation_id: realConversationId, 
-                                id: messageId
+                                id: messageId,
+                                retriever_resources: data.metadata.retriever_resources || []
                             });
                             break;
                     }

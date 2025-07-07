@@ -91,7 +91,7 @@ export const ThinkBlock = ({ children, ...props }: any) => {
           </span>
         </div>
       </summary>
-      <div className="text-muted-foreground p-3 ml-2 bg-muted/50 border-l border-primary/30">
+      <div className="text-muted-foreground p-3 ml-2 bg-muted/30 border-l border-primary/30">
         {displayContent}
       </div>
     </details>

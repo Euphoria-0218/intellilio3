@@ -21,11 +21,11 @@ export default function RootLayout({
     <Suspense fallback={<Loading/>}>
         <ChatInputProvider>
           <AppsProvider>
-          <div className="bg-background flex h-screen w-screen overflow-hidden">
+          <div className="bg-background flex h-screen min-h-screen w-screen overflow-hidden select-none">
             <div className="w-[6vw] h-full ml-4 flex items-center">
             <Sidebar />
             </div>
-              <main className="flex-1 overflow-hidden p-2 pr-0">{children}</main>
+              <main className="flex-1 overflow-hidden p-2 pr-0 select-none">{children}</main>
           </div>
           </AppsProvider>
     </ChatInputProvider>

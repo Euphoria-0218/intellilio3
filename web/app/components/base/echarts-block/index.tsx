@@ -137,9 +137,9 @@ const EChartsComponent = memo(
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button
-                                    variant="ghost"
+                                    variant="iconOnly"
                                     size="sm"
-                                    className="h-6 w-6 p-0"
+                                    className="h-6 w-6 p-1"
                                     onClick={() => zoomIn()}
                                 >
                                     <ZoomIn className="h-3 w-3" />
@@ -151,9 +151,9 @@ const EChartsComponent = memo(
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button
-                                    variant="ghost"
+                                    variant="iconOnly"
                                     size="sm"
-                                    className="h-6 w-6 p-0"
+                                    className="h-6 w-6 p-1"
                                     onClick={() => zoomOut()}
                                 >
                                     <ZoomOut className="h-3 w-3" />
@@ -165,9 +165,9 @@ const EChartsComponent = memo(
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button
-                                    variant="ghost"
+                                    variant="iconOnly"
                                     size="sm"
-                                    className="h-6 w-6 p-0"
+                                    className="h-6 w-6 p-1"
                                     onClick={() => resetTransform()}
                                 >
                                     <RotateCcw className="h-3 w-3" />
@@ -179,9 +179,9 @@ const EChartsComponent = memo(
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button
-                                    variant="ghost"
+                                    variant="iconOnly"
                                     size="sm"
-                                    className="h-6 w-6 p-0"
+                                    className="h-6 w-6 p-1"
                                     onClick={onToggleCollapse}
                                 >
                                     {isCollapsed ? (
@@ -199,9 +199,9 @@ const EChartsComponent = memo(
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
-                                            variant="ghost"
+                                            variant="iconOnly"
                                             size="sm"
-                                            className="h-6 w-6 p-0"
+                                            className="h-6 w-6 p-1"
                                             onClick={onOpenEditor}
                                         >
                                             <Edit className="h-3 w-3" />
@@ -213,9 +213,9 @@ const EChartsComponent = memo(
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
-                                            variant="ghost"
+                                            variant="iconOnly"
                                             size="sm"
-                                            className="h-6 w-6 p-0"
+                                            className="h-6 w-6 p-1"
                                             onClick={onFullscreen}
                                         >
                                             <Maximize className="h-3 w-3" />
@@ -227,9 +227,9 @@ const EChartsComponent = memo(
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
-                                            variant="ghost"
+                                            variant="iconOnly"
                                             size="sm"
-                                            className="h-6 w-6 p-0"
+                                            className="h-6 w-6 p-1"
                                             onClick={onDownload}
                                         >
                                             <Download className="h-3 w-3" />

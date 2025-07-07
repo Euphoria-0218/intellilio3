@@ -136,9 +136,10 @@ const Pre = React.memo(({ children }: { children?: React.ReactNode }) => (
 Pre.displayName = 'Pre';
 
 
-const Img = ({ src }: any) => {
-  return ( <ImageView src={src}  maxHeight={'50vh'}/>)
-}
+const Img = React.memo(({ src }: any) => {
+  return <ImageView src={src}  maxHeight={'50vh'}/>
+});
+Img.displayName = 'Img';
 
 // 新增：自定义多图片组件
 const MultiImg = React.memo(({ ...props }: any) => {
@@ -198,7 +199,7 @@ AudioPlayer.displayName = 'AudioPlayer';
 
 
 
-const Paragraph = (paragraph: any) => {
+const Paragraph = React.memo((paragraph: any) => {
   const { node }: any = paragraph
   const children_node = node.children
   if (children_node && children_node[0] && 'tagName' in children_node[0] && children_node[0].tagName === 'Img') {
@@ -206,13 +207,15 @@ const Paragraph = (paragraph: any) => {
       <>
         <ImageGallery srcs={[children_node[0].properties.src]} />
         {
-          Array.isArray(paragraph.children) ? <div>{paragraph.children.slice(1)}</div> : null
+          Array.isArray(paragraph.children) ? <div className='markdown-body-p'>{paragraph.children.slice(1)}</div> : null
         }
       </>
     )
   }
-  return <div>{paragraph.children}</div>
-}
+  return <div className='markdown-body-p'>{paragraph.children}</div>
+});
+
+Paragraph.displayName = 'Paragraph';
 
 
 
@@ -223,7 +226,7 @@ const MarkdownRenderer = React.memo(({ processedValue }: { processedValue: strin
       <ReactMarkdown
         remarkPlugins={[
           remarkGfm,
-          [remarkMath, { singleDollarTextMath: false }],
+          remarkMath,
           remarkBreaks,
         ]}
         rehypePlugins={[
@@ -277,6 +280,7 @@ const MarkdownRenderer = React.memo(({ processedValue }: { processedValue: strin
 });
 
 MarkdownRenderer.displayName = 'MarkdownRenderer';
+
 const Markdown: React.FC<MarkdownProps> = ({ value }) => {
   // 使用 useMemo 缓存处理后的内容
   const processedValue = useMemo(() => preprocessContent(value || ''), [value]);

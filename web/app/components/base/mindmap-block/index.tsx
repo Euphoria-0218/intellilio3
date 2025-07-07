@@ -27,6 +27,7 @@ import { Button } from '@/app/components/ui/button'
 import { Card } from '@/app/components/ui/card'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/app/components/ui/tooltip'
 import ImageView from '../image-view'
+import toast from 'react-hot-toast'
 
 interface MindmapChartProps {
     PrimitiveCode: string
@@ -47,8 +48,8 @@ const MindmapControls = memo(({
         resetTransform()
         // 延迟一下确保重置完成后再居中
         setTimeout(() => {
-            centerView(1, 200) // 1倍缩放，200ms动画
-        }, 100)
+            centerView(1, 50) // 1倍缩放，200ms动画
+        }, 10)
     }, [resetTransform, centerView])
 
     return (
@@ -57,7 +58,7 @@ const MindmapControls = memo(({
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Button
-                            variant="ghost"
+                            variant="iconOnly"
                             size="sm"
                             className="h-6 w-6 p-0"
                             onClick={() => zoomIn()}
@@ -71,7 +72,7 @@ const MindmapControls = memo(({
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Button
-                            variant="ghost"
+                            variant="iconOnly"
                             size="sm"
                             className="h-6 w-6 p-0"
                             onClick={() => zoomOut()}
@@ -85,7 +86,7 @@ const MindmapControls = memo(({
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Button
-                            variant="ghost"
+                            variant="iconOnly"
                             size="sm"
                             className="h-6 w-6 p-0"
                             onClick={handleReset}
@@ -99,7 +100,7 @@ const MindmapControls = memo(({
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Button
-                            variant="ghost"
+                            variant="iconOnly"
                             size="sm"
                             className="h-6 w-6 p-0"
                             onClick={onShowPreview}
@@ -113,7 +114,7 @@ const MindmapControls = memo(({
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Button
-                            variant="ghost"
+                            variant="iconOnly"
                             size="sm"
                             className="h-6 w-6 p-0"
                             onClick={onDownload}
@@ -166,54 +167,42 @@ const MindmapChart = memo(
         }, [])
 
         const handleDownload = useCallback(() => {
-            if (!refSvg.current) return
+            if (!svgDataUrl) return
 
-            const svgElement = refSvg.current
-            
-            // 获取SVG的实际内容边界
-            const bbox = svgElement.getBBox()
-            if (bbox.width <= 0 || bbox.height <= 0) return
-            
-            // 添加边距
-            const padding = 20
-            const width = bbox.width + 2 * padding
-            const height = bbox.height + 2 * padding
-            const viewBox = `${bbox.x - padding} ${bbox.y - padding} ${width} ${height}`
-            
-            // 克隆SVG并设置正确的尺寸
-            const clonedSvg = svgElement.cloneNode(true) as SVGSVGElement
-            clonedSvg.setAttribute('viewBox', viewBox)
-            clonedSvg.setAttribute('width', String(width))
-            clonedSvg.setAttribute('height', String(height))
-            
-            const serializer = new XMLSerializer()
-            const svgString = serializer.serializeToString(clonedSvg)
+            // 创建一个临时的 Image 元素来获取 SVG 尺寸
+            const img = document.createElement('img')
+            img.onload = () => {
+                const scaleFactor = 6 // 6倍分辨率大幅提升清晰度
+                const canvas = document.createElement('canvas')
+                canvas.width = img.width * scaleFactor
+                canvas.height = img.height * scaleFactor
+                const context = canvas.getContext('2d')
 
-            const scaleFactor = 8 // 3倍分辨率提升清晰度
-            const canvas = document.createElement('canvas')
-            canvas.width = width * scaleFactor
-            canvas.height = height * scaleFactor
-            const context = canvas.getContext('2d')
-
-            if (context) {
-                context.imageSmoothingEnabled = true
-                context.imageSmoothingQuality = 'high'
-                const img = document.createElement('img')
-                img.onload = () => {
-                    context.drawImage(img, 0, 0, width * scaleFactor, height * scaleFactor)
+                if (context) {
+                    // 启用更高质量的渲染设置
+                    context.imageSmoothingEnabled = true
+                    context.imageSmoothingQuality = 'high'
+                    
+                    // 设置白色背景
+                    context.fillStyle = 'white'
+                    context.fillRect(0, 0, canvas.width, canvas.height)
+                    
+                    // 绘制SVG到Canvas
+                    context.drawImage(img, 0, 0, canvas.width, canvas.height)
+                    
+                    // 转换为PNG并下载，使用最高质量
                     const dataUrl = canvas.toDataURL('image/png', 1.0)
                     const link = document.createElement('a')
                     link.href = dataUrl
                     const imagename = uuidv4()
-                    link.download = `mindmap-${imagename}.png`
+                    link.download = `mindmap-${imagename}-hd.png`
                     document.body.appendChild(link)
                     link.click()
                     document.body.removeChild(link)
                 }
-                img.src = `data:image/svg+xml;utf8,${encodeURIComponent(svgString)}`
-
             }
-        }, [])
+            img.src = svgDataUrl
+        }, [svgDataUrl])
 
         // 检查SVG是否已完全渲染
         const checkSvgRendered = useCallback((svgElement: SVGSVGElement): boolean => {
@@ -246,22 +235,28 @@ const MindmapChart = memo(
                 const bbox = svgElement.getBBox()
                 if (bbox.width > 0 && bbox.height > 0) {
                     // 添加一些边距
-                    const padding = 20
+                    const padding = 30
+                    const scaleFactor = 3 // 6倍分辨率大幅提升清晰度
+                    const width = (bbox.width + 2 * padding) * scaleFactor
+                    const height = (bbox.height + 2 * padding) * scaleFactor
                     const viewBox = `${bbox.x - padding} ${bbox.y - padding} ${bbox.width + 2 * padding} ${bbox.height + 2 * padding}`
                     
                     // 克隆SVG元素以避免修改原始元素
                     const clonedSvg = svgElement.cloneNode(true) as SVGSVGElement
                     clonedSvg.setAttribute('viewBox', viewBox)
-                    clonedSvg.setAttribute('width', String(bbox.width + 2 * padding))
-                    clonedSvg.setAttribute('height', String(bbox.height + 2 * padding))
+                    clonedSvg.setAttribute('width', String(width))
+                    clonedSvg.setAttribute('height', String(height))
+                    
+                    // 设置更高质量的渲染属性
+                    clonedSvg.setAttribute('style', 'shape-rendering: geometricPrecision; text-rendering: geometricPrecision;')
                     
                     const serializer = new XMLSerializer()
                     const svgString = serializer.serializeToString(clonedSvg)
                     const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svgString)}`
                     setSvgDataUrl(dataUrl)
                 }
-            } catch (error) {
-                console.warn('生成预览图片失败:', error)
+            } catch {
+                toast.error('生成预览图片失败')
             }
         }, [checkSvgRendered])
 
@@ -271,7 +266,7 @@ const MindmapChart = memo(
             
             try {
                 const mm = Markmap.create(refSvg.current, {
-                    duration: 150,
+                    duration: 50,
                     maxWidth: 0,
                     initialExpandLevel: -1,
                 })
@@ -291,11 +286,19 @@ const MindmapChart = memo(
             try {
                 const { root } = transformer.transform(props.PrimitiveCode)
                 mm.setData(root).then(() => {
+                    // 第一次渲染
                     mm.fit(20)
-                    // 等待渲染完成后生成预览图片
+                    
+                    // 强制进行第二次渲染以确保完整显示
                     setTimeout(() => {
-                        generatePreviewImage()
-                    }, 300) // 增加等待时间以确保完全渲染
+                        mm.setData(root).then(() => {
+                            mm.fit(20)
+                            // 等待第二次渲染完成后生成预览图片
+                            setTimeout(() => {
+                                generatePreviewImage()
+                            }, 100)
+                        })
+                    }, 100) // 等待第一次渲染完成
                 })
                 setIsErr(false)
             } catch {
@@ -325,9 +328,6 @@ const MindmapChart = memo(
                                     wrapperStyle={{
                                         width: '100%',
                                         height: '100%',
-                                        position: 'absolute',
-                                        top: 0,
-                                        left: 0,
                                     }}
                                     contentStyle={{
                                         width: '100%',
@@ -340,8 +340,8 @@ const MindmapChart = memo(
                                     <div className="w-full h-full p-1 flex items-center justify-center">
                                         <svg 
                                             ref={refSvg} 
-                                            className="max-w-full max-h-full"
-                                            style={{ width: '100%', height: '100%' }}
+                                            className="min-w-full min-h-full"
+                                            style={{ width: '100%', height: '100%'}}
                                         />
                                     </div>
                                 </TransformComponent>

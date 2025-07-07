@@ -1,16 +1,8 @@
-import React from 'react';
-import {
-  DownloadOutlined,
-  LeftOutlined,
-  RightOutlined,
-  RotateLeftOutlined,
-  RotateRightOutlined,
-  SwapOutlined,
-  UndoOutlined,
-  ZoomInOutlined,
-  ZoomOutOutlined,
-} from '@ant-design/icons';
-import { Image, message, Space } from 'antd';
+import React, { useState, useCallback } from 'react';
+import { LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { Space } from 'antd';
+import ImageView from '../image-view';
+import cn from "@/utils/classnames";
 
 interface ImageGalleryProps {
   srcs: string[];
@@ -18,6 +10,9 @@ interface ImageGalleryProps {
   thumbnailWidth?: number;
   maxWidth?: string | number;
   maxHeight?: string | number;
+  showThumbnails?: boolean;
+  showDownload?: boolean;
+  className?: string;
 }
 
 export const ImageGallery: React.FC<ImageGalleryProps> = ({
@@ -26,266 +21,160 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
   thumbnailWidth = 200,
   maxWidth = '50vw',
   maxHeight = '40vh',
+  showThumbnails = true,
+  showDownload = true,
+  className
 }) => {
-  const [current, setCurrent] = React.useState(0);
-  const [messageApi, contextHolder] = message.useMessage();
+  const [currentIndex, setCurrentIndex] = useState(0);
 
-  const downloadWithFetch = async (url : string, filename : string) => {
-    try {
-      const response = await fetch(url, {
-        mode: 'cors',
-        cache: 'no-cache',
-      });
+  // 导航到上一张图片
+  const handlePrevious = useCallback(() => {
+    setCurrentIndex((prev) => (prev - 1 + srcs.length) % srcs.length);
+  }, [srcs.length]);
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
+  // 导航到下一张图片
+  const handleNext = useCallback(() => {
+    setCurrentIndex((prev) => (prev + 1) % srcs.length);
+  }, [srcs.length]);
 
-      const blob = await response.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = filename;
-      link.style.display = 'none';
+  // 点击缩略图切换图片
+  const handleThumbnailClick = useCallback((index: number) => {
+    setCurrentIndex(index);
+  }, []);
 
-      document.body.appendChild(link);
-      link.click();
-
-      setTimeout(() => {
-        URL.revokeObjectURL(blobUrl);
-        link.remove();
-      }, 100);
-    } catch (error) {
-      throw error;
-    }
-  };
-
-  const getFileExtension = (url : string) => {
-    const suffixMatch = url.match(/\.(jpe?g|png|gif|webp|bmp|svg|pdf)$/i);
-    return suffixMatch ? suffixMatch[0] : '.jpg';
-  };
-
-  const downloadWithCanvas = async (url: string, filename: string) => {
-    return new Promise<void>((resolve, reject) => {
-      const img = document.createElement('img');
-      img.crossOrigin = 'Anonymous'; // This is important for CORS
-      
-      img.onload = () => {
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
-          
-          const ctx = canvas.getContext('2d');
-          if (!ctx) {
-            throw new Error('Could not get canvas context');
-          }
-          
-          ctx.drawImage(img, 0, 0);
-          
-          canvas.toBlob((blob) => {
-            if (!blob) {
-              throw new Error('Canvas to blob conversion failed');
-            }
-            
-            const blobUrl = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = blobUrl;
-            link.download = filename;
-            link.style.display = 'none';
-            
-            document.body.appendChild(link);
-            link.click();
-            
-            setTimeout(() => {
-              URL.revokeObjectURL(blobUrl);
-              link.remove();
-              resolve();
-            }, 100);
-          }, 'image/png'); // You can change the format if needed
-        } catch (error) {
-          reject(error);
-        }
+  // 自定义工具栏渲染，添加导航按钮
+  const renderCustomToolbar = useCallback((
+    originalNode: React.ReactElement,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    _info: {
+      transform: { scale: number };
+      actions: {
+        onFlipY: () => void;
+        onFlipX: () => void;
+        onRotateLeft: () => void;
+        onRotateRight: () => void;
+        onZoomOut: () => void;
+        onZoomIn: () => void;
+        onReset: () => void;
       };
-      
-      img.onerror = () => {
-        reject(new Error('Image loading failed'));
-      };
-      
-      img.src = url;
-    });
-  };
-  
-
-  
-  const onDownload = async () => {
-    if (!srcs || srcs.length === 0 || current === undefined || current >= srcs.length) {
-      messageApi.error('没有可下载的图片');
-      return;
     }
+  ) => {
+    return (
+      <Space 
+        size={12} 
+        className="bg-gray-700/70 px-3 py-2 rounded [&>.anticon]:text-white [&>.anticon]:text-lg [&>.anticon]:cursor-pointer [&>.anticon]:hover:text-blue-400"
+      >
+        {/* 多图片导航按钮 */}
+        {srcs.length > 1 && (
+          <>
+            <LeftOutlined 
+              onClick={handlePrevious} 
+              title="上一张"
+            />
+            <RightOutlined 
+              onClick={handleNext} 
+              title="下一张"
+            />
+          </>
+        )}
+        
+        {/* 原有的工具栏按钮 */}
+        {originalNode}
+      </Space>
+    );
+  }, [srcs.length, handlePrevious, handleNext]);
 
-    const url = srcs[current];
-    const filename = `image-${Date.now()}${getFileExtension(url)}`;
-  
-      try {
-        // Fall back to canvas method
-        await downloadWithCanvas(url, filename);
-        messageApi.success('下载开始');
-      } catch  {
-        try {
-          // Final fallback to fetch
-          await downloadWithFetch(url, filename);
-          messageApi.success('下载开始');
-        } catch {
-          messageApi.error('下载失败, 请手动下载');
-        }
-      }
-    
-  };
-
+  if (!srcs || srcs.length === 0) {
+    return null;
+  }
 
   return (
-    <div className="flex flex-col gap-3 w-full"> 
-      {contextHolder}
+    <div className={cn("flex flex-col gap-3 w-full", className)}>
+      {/* 主图展示 */}
       <div className="flex justify-start items-center mb-3 w-full">
         <div className="w-full max-w-full overflow-hidden flex justify-start">
-          <Image
-            src={srcs[0]}
-            className="object-contain rounded cursor-pointer transition-all duration-300"
-            style={{
-              maxWidth: maxWidth,
-              maxHeight: maxHeight,
-              width: 'auto',
-              height: 'auto',
-            }}
+          <ImageView
+            src={srcs[currentIndex]}
+            alt={`图片 ${currentIndex + 1}`}
+            maxWidth={maxWidth}
+            maxHeight={maxHeight}
+            showDownload={showDownload}
+            downloadName={`image-${currentIndex + 1}`}
             preview={{
-              src: srcs[0],
-              toolbarRender: (
-                _,
-                {
-                  transform: { scale },
-                  actions: {
-                    onActive,
-                    onFlipY,
-                    onFlipX,
-                    onRotateLeft,
-                    onRotateRight,
-                    onZoomOut,
-                    onZoomIn,
-                    onReset,
-                  },
-                }
-              ) => (
-                <Space 
-                  size={12} 
-                  className="bg-gray-700/70 px-3 py-2 rounded [&>.anticon]:text-white [&>.anticon]:text-lg [&>.anticon]:cursor-pointer [&>.anticon]:hover:text-blue-400"
-                >
-                  {srcs.length > 1 && (
-                    <>
-                      <LeftOutlined onClick={() => {
-                        onActive?.(-1);
-                        setCurrent((prev) => (prev - 1 + srcs.length) % srcs.length);
-                      }} />
-                      <RightOutlined onClick={() => {
-                        onActive?.(1);
-                        setCurrent((prev) => (prev + 1) % srcs.length);
-                      }} />
-                    </>
-                  )}
-                  <DownloadOutlined onClick={onDownload} />
-                  <SwapOutlined rotate={90} onClick={onFlipY} />
-                  <SwapOutlined onClick={onFlipX} />
-                  <RotateLeftOutlined onClick={onRotateLeft} />
-                  <RotateRightOutlined onClick={onRotateRight} />
-                  <ZoomOutOutlined disabled={scale === 1} onClick={onZoomOut} />
-                  <ZoomInOutlined disabled={scale === 50} onClick={onZoomIn} />
-                  <UndoOutlined onClick={onReset} />
-                </Space>
-              ),
+              toolbarRender: renderCustomToolbar
             }}
+            className="object-contain rounded cursor-pointer transition-all duration-300"
           />
         </div>
       </div>
 
-      {/* Smaller thumbnails for other images */}
+      {/* 图片计数器 */}
       {srcs.length > 1 && (
+        <div className="flex justify-center items-center text-sm text-gray-500 mb-2">
+          {currentIndex + 1} / {srcs.length}
+        </div>
+      )}
+
+      {/* 缩略图导航 */}
+      {showThumbnails && srcs.length > 1 && (
         <div className="flex flex-wrap justify-center gap-2 w-full">
-          {srcs.slice(1).map((item) => (
-            <div 
-              key={item} 
-              className="m-1 transition-transform duration-200 hover:scale-105"
+          {srcs.map((src, index) => (
+            <div
+              key={`${src}-${index}`}
+              className={cn(
+                "relative cursor-pointer transition-all duration-200 hover:scale-105 border-2 rounded overflow-hidden",
+                index === currentIndex 
+                  ? "border-blue-500 shadow-lg" 
+                  : "border-transparent hover:border-gray-300"
+              )}
               style={{
-                maxWidth: `calc(${thumbnailWidth}px * 0.7)`,
-                maxHeight: `calc(${thumbnailHeight}px * 0.7)`,
+                maxWidth: `${thumbnailWidth * 0.7}px`,
+                maxHeight: `${thumbnailHeight * 0.7}px`,
                 width: 'auto',
                 height: 'auto',
               }}
+              onClick={() => handleThumbnailClick(index)}
             >
-              <Image
-                src={item}
-                className="object-contain rounded cursor-pointer transition-all duration-300"
-                style={{
-                  maxWidth: '100%',
-                  maxHeight: '100%',
-                  width: 'auto',
-                  height: 'auto',
-                }}
-                preview={{
-                  src: item,
-                  toolbarRender: (
-                    _,
-                    {
-                      transform: { scale },
-                      actions: {
-                        onActive,
-                        onFlipY,
-                        onFlipX,
-                        onRotateLeft,
-                        onRotateRight,
-                        onZoomOut,
-                        onZoomIn,
-                        onReset,
-                      },
-                    }
-                  ) => (
-                    <Space 
-                      size={12} 
-                      className="bg-black/50 px-3 py-2 rounded [&>.anticon]:text-white [&>.anticon]:text-lg [&>.anticon]:cursor-pointer [&>.anticon]:hover:text-blue-400"
-                    >
-                      <LeftOutlined onClick={() => {
-                        onActive?.(-1);
-                        setCurrent((prev) => (prev - 1 + srcs.length) % srcs.length);
-                      }} />
-                      <RightOutlined onClick={() => {
-                        onActive?.(1);
-                        setCurrent((prev) => (prev + 1) % srcs.length);
-                      }} />
-                      <DownloadOutlined onClick={onDownload} />
-                      <SwapOutlined rotate={90} onClick={onFlipY} />
-                      <SwapOutlined onClick={onFlipX} />
-                      <RotateLeftOutlined onClick={onRotateLeft} />
-                      <RotateRightOutlined onClick={onRotateRight} />
-                      <ZoomOutOutlined disabled={scale === 1} onClick={onZoomOut} />
-                      <ZoomInOutlined disabled={scale === 50} onClick={onZoomIn} />
-                      <UndoOutlined onClick={onReset} />
-                    </Space>
-                  ),
-                }}
+              <ImageView
+                src={src}
+                alt={`缩略图 ${index + 1}`}
+                maxWidth="100%"
+                maxHeight="100%"
+                showDownload={false}
+                preview={false}
+                className="object-cover rounded"
               />
+              
+              {/* 当前选中的缩略图标识 */}
+              {index === currentIndex && (
+                <div className="absolute inset-0 bg-blue-500/20 flex items-center justify-center">
+                  <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+                </div>
+              )}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* 键盘导航提示 */}
+      {srcs.length > 1 && (
+        <div className="flex justify-center items-center text-xs text-gray-400 mt-2">
+          使用 ← → 键或点击缩略图切换图片
         </div>
       )}
     </div>
   );
 };
 
+// 单图片组件（保持向后兼容）
 interface ImgProps {
   src: string;
   thumbnailHeight?: number;
   thumbnailWidth?: number;
   maxWidth?: string | number;
   maxHeight?: string | number;
+  showDownload?: boolean;
+  className?: string;
 }
 
 const Img: React.FC<ImgProps> = ({
@@ -294,6 +183,8 @@ const Img: React.FC<ImgProps> = ({
   thumbnailWidth = 200,
   maxWidth = '100%',
   maxHeight = 'auto',
+  showDownload = true,
+  className
 }) => {
   return (
     <ImageGallery
@@ -302,6 +193,9 @@ const Img: React.FC<ImgProps> = ({
       thumbnailWidth={thumbnailWidth}
       maxWidth={maxWidth}
       maxHeight={maxHeight}
+      showThumbnails={false}
+      showDownload={showDownload}
+      className={className}
     />
   );
 };

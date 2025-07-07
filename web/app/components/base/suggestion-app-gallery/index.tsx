@@ -61,9 +61,7 @@ export const SuggestionappGallery: React.FC<SuggestionappGalleryProps> = ({
             key={app.id}
             app={app}
             onClick={onappClick}
-            showRating={true}
-            size="md"
-            className="lg:h-[160px] transition-all duration-200 hover:shadow-md"
+            // className="lg:h-[160px] transition-all duration-200 hover:shadow-md"
           />
         ))}
       </div>

@@ -163,62 +163,84 @@ const ImageView: React.FC<ImageViewProps> = ({
 
         // 处理SVG下载（转换为PNG）
         const downloadSvgAsPng = (svgString: string, filename: string) => {
-            const parser = new DOMParser();
-            const svgDoc = parser.parseFromString(svgString, 'image/svg+xml');
-            const svgElement = svgDoc.documentElement;
+            try {
+                const parser = new DOMParser();
+                const svgDoc = parser.parseFromString(svgString, 'image/svg+xml');
+                const svgElement = svgDoc.documentElement;
 
-            let width = 300;
-            let height = 300;
-
-            const widthAttr = svgElement.getAttribute('width');
-            const heightAttr = svgElement.getAttribute('height');
-
-            if (widthAttr) {
-                const parsedWidth = parseFloat(widthAttr);
-                if (!isNaN(parsedWidth)) {
-                    width = parsedWidth;
+                // 检查SVG解析是否成功
+                const parserError = svgDoc.querySelector('parsererror');
+                if (parserError) {
+                    throw new Error('SVG解析失败');
                 }
-            }
 
-            if (heightAttr) {
-                const parsedHeight = parseFloat(heightAttr);
-                if (!isNaN(parsedHeight)) {
-                    height = parsedHeight;
+                let width = 300;
+                let height = 300;
+
+                const widthAttr = svgElement.getAttribute('width');
+                const heightAttr = svgElement.getAttribute('height');
+
+                if (widthAttr) {
+                    const parsedWidth = parseFloat(widthAttr);
+                    if (!isNaN(parsedWidth)) {
+                        width = parsedWidth;
+                    }
                 }
-            }
 
-            // 提升清晰度：使用更高的分辨率倍数
-            const scaleFactor = 8; // 3倍分辨率提升清晰度
-            const canvas = document.createElement('canvas');
-            canvas.width = width * scaleFactor;
-            canvas.height = height * scaleFactor;
-            const context = canvas.getContext('2d');
+                if (heightAttr) {
+                    const parsedHeight = parseFloat(heightAttr);
+                    if (!isNaN(parsedHeight)) {
+                        height = parsedHeight;
+                    }
+                }
 
-            if (context) {
-                // 启用高质量图像渲染
-                context.imageSmoothingEnabled = true;
-                context.imageSmoothingQuality = 'high';
-                
-                const img = document.createElement('img');
-                img.onload = () => {
-                    // 使用高分辨率绘制
-                    context.drawImage(img, 0, 0, width * scaleFactor, height * scaleFactor);
-                    // 使用最高质量导出PNG
-                    const dataUrl = canvas.toDataURL('image/png', 1.0);
-                    const link = document.createElement('a');
-                    link.href = dataUrl;
-                    // 将SVG文件名的扩展名改为PNG
-                    const pngFilename = filename.replace(/\.svg$/i, '.png');
-                    link.download = pngFilename;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    toast.success('下载图片成功');
-                };
-                img.onerror = () => {
-                    toast.error('SVG转换失败');
-                };
-                img.src = `data:image/svg+xml;utf8,${encodeURIComponent(svgString)}`;
+                // 提升清晰度：使用更高的分辨率倍数
+                const scaleFactor = 8; // 8倍分辨率提升清晰度
+                const canvas = document.createElement('canvas');
+                canvas.width = width * scaleFactor;
+                canvas.height = height * scaleFactor;
+                const context = canvas.getContext('2d');
+
+                if (context) {
+                    // 启用高质量图像渲染
+                    context.imageSmoothingEnabled = true;
+                    context.imageSmoothingQuality = 'high';
+                    
+                    const img = document.createElement('img');
+                    img.onload = () => {
+                        try {
+                            // 使用高分辨率绘制
+                            context.drawImage(img, 0, 0, width * scaleFactor, height * scaleFactor);
+                            // 使用最高质量导出PNG
+                            const dataUrl = canvas.toDataURL('image/png', 1.0);
+                            const link = document.createElement('a');
+                            link.href = dataUrl;
+                            // 将SVG文件名的扩展名改为PNG
+                            const pngFilename = filename.replace(/\.svg$/i, '.png');
+                            link.download = pngFilename;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                            toast.success('下载图片成功');
+                        } catch (error) {
+                            console.error('SVG转换PNG失败:', error);
+                            toast.error('SVG转换失败');
+                        }
+                    };
+                    img.onerror = (error) => {
+                        console.error('SVG图片加载失败:', error);
+                        toast.error('SVG转换失败');
+                    };
+                    
+                    // 创建SVG的data URL，支持utf8格式
+                    const svgDataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svgString)}`;
+                    img.src = svgDataUrl;
+                } else {
+                    throw new Error('无法创建canvas上下文');
+                }
+            } catch (error) {
+                console.error('SVG处理失败:', error);
+                toast.error('SVG处理失败');
             }
         };
 
@@ -240,8 +262,21 @@ const ImageView: React.FC<ImageViewProps> = ({
             try {
                 // 如果是SVG base64，转换为PNG下载
                 if (isSvgImage(url)) {
-                    const svgData = url.split(',')[1];
-                    const svgString = decodeURIComponent(escape(atob(svgData)));
+                    let svgString: string;
+                    
+                    // 处理不同的SVG data URL格式
+                    if (url.includes(';utf8,')) {
+                        // 格式: data:image/svg+xml;utf8,<svg>...</svg>
+                        svgString = decodeURIComponent(url.split(';utf8,')[1]);
+                    } else if (url.includes(';base64,')) {
+                        // 格式: data:image/svg+xml;base64,<base64>
+                        const svgData = url.split(',')[1];
+                        svgString = decodeURIComponent(escape(atob(svgData)));
+                    } else {
+                        // 格式: data:image/svg+xml,<svg>...</svg>
+                        svgString = decodeURIComponent(url.split(',')[1]);
+                    }
+                    
                     const pngFilename = filename.replace(/\.svg$/i, '.png');
                     downloadSvgAsPng(svgString, pngFilename);
                     return;
@@ -254,7 +289,8 @@ const ImageView: React.FC<ImageViewProps> = ({
                 link.click();
                 document.body.removeChild(link);
                 toast.success('下载图片成功');
-            } catch {
+            } catch (error) {
+                console.error('下载base64图片失败:', error);
                 toast.error('下载图片失败');
             }
             return;
@@ -305,7 +341,8 @@ const ImageView: React.FC<ImageViewProps> = ({
                     blob.text().then(svgString => {
                         const pngFilename = correctFilename.replace(/\.svg$/i, '.png');
                         downloadSvgAsPng(svgString, pngFilename);
-                    }).catch(() => {
+                    }).catch((error) => {
+                        console.error('SVG文本读取失败:', error);
                         toast.error('SVG处理失败');
                     });
                     return;

@@ -107,7 +107,7 @@ const ResourceReferences: React.FC<ResourceReferencesProps> = ({ resources }) =>
                                                         片段 {index + 1}
                                                     </span>
                                                     {item.score !== undefined && (
-                                                        <Badge variant="secondary" className='text-xs'>
+                                                        <Badge variant="outline" className='text-xs'>
                                                             相关性: {item.score.toFixed(2)}
                                                         </Badge>
                                                     )}

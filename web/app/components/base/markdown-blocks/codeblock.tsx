@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState, useCallback } from "react";
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import SyntaxHighlighter from "react-syntax-highlighter";
 import SVGRenderer from "../svgrenderer";
@@ -27,7 +27,7 @@ const MapContainer = dynamic(() => import("../map-block"), {
   )
 });
 
-// 映射语言名称
+// 提取常量到组件外部，避免每次渲染都创建新对象
 const capitalizationLanguageNameMap: Record<string, string> = {
   sql: 'SQL',
   javascript: 'JavaScript',
@@ -52,17 +52,72 @@ const capitalizationLanguageNameMap: Record<string, string> = {
   map: '地图',
 };
 
-const getCodeStyleOptions = (codeStyle: string) => {
-  if (codeStyle === 'light') return oneLight;
-  if (codeStyle === 'dark') return oneDark;
-  return oneLight;
-}
+// 缓存样式选项
+const styleOptionsCache = new Map<string, any>();
 
-// 获取正确的语言名称
+const getCodeStyleOptions = (codeStyle: string) => {
+  if (styleOptionsCache.has(codeStyle)) {
+    return styleOptionsCache.get(codeStyle);
+  }
+  
+  let style;
+  if (codeStyle === 'light') style = oneLight;
+  else if (codeStyle === 'dark') style = oneDark;
+  else style = oneLight;
+  
+  styleOptionsCache.set(codeStyle, style);
+  return style;
+};
+
+// 获取正确的语言名称 - 缓存结果
+const languageNameCache = new Map<string, string>();
+
 const getCorrectCapitalizationLanguageName = (language: string) => {
   if (!language) return 'Plain';
-  return capitalizationLanguageNameMap[language] || language.charAt(0).toUpperCase() + language.substring(1);
+  
+  if (languageNameCache.has(language)) {
+    return languageNameCache.get(language)!;
+  }
+  
+  const result = capitalizationLanguageNameMap[language] || language.charAt(0).toUpperCase() + language.substring(1);
+  languageNameCache.set(language, result);
+  return result;
 };
+
+// 提取常量
+const VISUAL_LANGUAGES = ['mermaid', 'svg', 'mindmap', 'markmap'] as const;
+const CHART_LANGUAGES = ['echarts', 'echart'] as const;
+const MAP_LANGUAGES = ['map'] as const;
+const HTML_LANGUAGES = ['html'] as const;
+
+// 预定义的样式对象，避免每次渲染都创建
+const SYNTAX_HIGHLIGHTER_CUSTOM_STYLE = {
+  padding: "4px 2px 2px 8px",
+  margin: 0,
+  fontSize: '14px', 
+  fontFamily: `
+    "Helvetica", 
+    "Tahoma", 
+    "Arial", 
+    "PingFang SC", 
+    "Hiragino Sans GB", 
+    "Heiti SC", 
+    "Microsoft YaHei", 
+    "WenQuanYi Micro Hei",
+    monospace
+  `,
+  borderRadius: '0', 
+  borderBottomLeftRadius: '8px',
+  borderBottomRightRadius: '8px',
+  width: '100%',
+  maxHeight: '60vh',
+  overflowY: 'auto' as const,
+  scrollbarWidth: 'thin' as const,
+  scrollbarGutter: 'stable' as const
+};
+
+const MINDMAP_CONTAINER_STYLE = { minHeight: '55vh', maxWidth: '100%' };
+const CHART_CONTAINER_STYLE = { minHeight: '45vh', maxWidth: '100%' };
 
 // CodeBlock 组件
 const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => {
@@ -70,13 +125,19 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
   const [isSVG, setIsSVG] = useState(true);
   const [isCollapsed, setIsCollapsed] = useState(false);
   
-  // 匹配语言
-  const match = /language-(\w+)/.exec(className || '');
-  const language = match?.[1].toLowerCase();
-  const languageShowName = getCorrectCapitalizationLanguageName(language || '');
+  // 匹配语言 - 缓存结果
+  const languageInfo = useMemo(() => {
+    const match = /language-(\w+)/.exec(className || '');
+    const language = match?.[1].toLowerCase();
+    const languageShowName = getCorrectCapitalizationLanguageName(language || '');
+    return { match, language, languageShowName };
+  }, [className]);
 
-  // 处理html代码
-  const content = String(children).replace(/\n$/, '');
+  const { match, language, languageShowName } = languageInfo;
+
+  // 处理内容
+  const content = useMemo(() => String(children).replace(/\n$/, ''), [children]);
+  
   const [isInputStable, setIsInputStable] = useState(false);
   const htmlRunnerRef = useRef<HtmlRunnerRef>(null);
   
@@ -90,13 +151,13 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
     debouncedCheckStable();
   }
 
-  // 解析 ECharts 和 Map 数据
+  // 解析 ECharts 和 Map 数据 - 优化缓存
   const JsonData = useMemo(() => {
     if (language === 'echarts' || language === 'echart') {
       try {
         return JSON.parse(content);
       } catch { 
-        return JSON.parse('{"title":{"text":"解析图表错误，无法解析json格式"}}');
+        return { title: { text: "解析图表错误，无法解析json格式" } };
       }
     } else if (language === 'map') {
       try {
@@ -106,28 +167,49 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
         return '{"markers":[],"polylines":[]}'; 
       }
     }
-    return JSON.parse('{"title":{"text":"解析图表错误，无法解析json格式"}}');
+    return null;
   }, [language, content]);
 
-  // 获取当前样式
-  const currentStyle = getCodeStyleOptions(codeDisplayStyle || 'default');
+  // 获取当前样式 - 缓存结果
+  const currentStyle = useMemo(() => {
+    return getCodeStyleOptions(codeDisplayStyle || 'default');
+  }, [codeDisplayStyle]);
 
-  // 渲染代码内容
+  // 缓存事件处理函数
+  const handleRunCode = useCallback(() => {
+    if (isInputStable && htmlRunnerRef.current) {
+      htmlRunnerRef.current.open(content);
+      htmlRunnerRef.current.runCode(content);
+    }
+  }, [isInputStable, content]);
+
+  const toggleCollapse = useCallback(() => {
+    setIsCollapsed(!isCollapsed);
+  }, [isCollapsed]);
+
+  const handleSVGToggle = useCallback((value: string) => {
+    setIsSVG(value === '图片');
+  }, []);
+
+  const handleDownloadHtml = useCallback(() => {
+    downloadHtml(content);
+  }, [content]);
+
+  // 渲染代码内容 - 优化依赖项
   const renderCodeContent = useMemo(() => {
     if (language === 'mermaid' && isSVG) {
       return <MermaidChart PrimitiveCode={content} />;
-    } else if ( (language === 'mindmap' || language === 'markmap') && isSVG) {
+    } else if ((language === 'mindmap' || language === 'markmap') && isSVG) {
       return (
-        <div style={{ minHeight: '55vh', maxWidth: '100%' }}>
+        <div style={MINDMAP_CONTAINER_STYLE}>
           <ErrorBoundary>
             <MindmapChart PrimitiveCode={content} />
           </ErrorBoundary>
         </div>
       );
-    }
-    else if (language === 'echarts' || language === 'echart') {
+    } else if (language === 'echarts' || language === 'echart') {
       return (
-        <div style={{ minHeight: '45vh', maxWidth: '100%' }}>
+        <div style={CHART_CONTAINER_STYLE}>
           <ErrorBoundary>
             <EChartsComponent option={JsonData} />
           </ErrorBoundary>
@@ -135,14 +217,13 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
       );
     } else if (language === 'map') {
       return (
-        <div style={{ minHeight: '45vh', maxWidth: '100%' }}>
+        <div style={CHART_CONTAINER_STYLE}>
           <ErrorBoundary>
             <MapContainer dataJson={JsonData}/>
           </ErrorBoundary>
         </div>
       );
-    }
-    else if (language === 'svg' && isSVG) {
+    } else if (language === 'svg' && isSVG) {
       return (
         <ErrorBoundary>
           <SVGRenderer content={content} />
@@ -153,26 +234,7 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
         <SyntaxHighlighter
           {...props}
           style={currentStyle}
-          customStyle={{
-            padding: "4px 2px 2px 8px",
-            margin: 0,
-            fontSize: '14px', 
-            fontFamily: `
-            "Helvetica", 
-            "Tahoma", 
-            "Arial", 
-            "PingFang SC", 
-            "Hiragino Sans GB", 
-            "Heiti SC", 
-            "Microsoft YaHei", 
-            "WenQuanYi Micro Hei",
-            monospace
-          `,
-            borderRadius: '0', 
-            borderBottomLeftRadius: '8px',
-            borderBottomRightRadius: '8px',
-            width: '100%',
-          }}
+          customStyle={SYNTAX_HIGHLIGHTER_CUSTOM_STYLE}
           language={match?.[1]}
           showLineNumbers
           PreTag="div"
@@ -181,22 +243,10 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
         </SyntaxHighlighter>
       );
     }
-  }, [language, match, props, content, JsonData, isSVG, currentStyle]);
+  }, [language, isSVG, content, JsonData, currentStyle, match, props]);
 
-  const handleRunCode = () => {
-    if (isInputStable && htmlRunnerRef.current) {
-      htmlRunnerRef.current.open(content);
-      htmlRunnerRef.current.runCode(content);
-    }
-  };
-
-  // 切换折叠状态
-  const toggleCollapse = () => {
-    setIsCollapsed(!isCollapsed);
-  };
-
-  // 渲染折叠按钮
-  const renderCollapseButton = () => (
+  // 渲染折叠按钮 - 缓存组件
+  const renderCollapseButton = useMemo(() => (
     <Tooltip>
       <TooltipTrigger asChild>
         <button 
@@ -210,7 +260,7 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
         {isCollapsed ? '展开' : '折叠'}
       </TooltipContent>
     </Tooltip>
-  );
+  ), [isCollapsed, toggleCollapse]);
 
   // 渲染内联或普通代码块
   if (inline) {
@@ -224,7 +274,7 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
         <div className="flex rounded-t-lg justify-between h-9 items-center p-1 pl-3 bg-secondary text-secondary-foreground border-b border-border">
           <div className="font-bold text-sm">代码</div>
           <div className="flex items-center gap-1 mr-2">
-            {renderCollapseButton()}
+            {renderCollapseButton}
             <CopyButton content={content} />
           </div>
         </div>
@@ -251,12 +301,12 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
     );
   }
 
-  if ((['mermaid', 'svg','mindmap','markmap'] as string[]).includes(language!)) {
+  if (VISUAL_LANGUAGES.includes(language as any)) {
     return (
       <div className="relative rounded-t-lg border-border">
         <div className="flex justify-between h-11 items-center p-1 bg-secondary text-secondary-foreground border-b border-border">
           <div className="p-0">
-            <Tabs value={isSVG ? '图片' : '代码'} onValueChange={(value) => setIsSVG(value === '图片')}>
+            <Tabs value={isSVG ? '图片' : '代码'} onValueChange={handleSVGToggle}>
               <TabsList>
                 <TabsTrigger value="图片">图片</TabsTrigger>
                 <TabsTrigger value="代码">代码</TabsTrigger>
@@ -266,7 +316,7 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
           <div className="flex-1"></div>
           {!isSVG && (
             <div className="flex items-center mr-2">
-              {renderCollapseButton()}
+              {renderCollapseButton}
               <CopyButton content={content} />
             </div>
           )}
@@ -277,15 +327,15 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
     );
   }
 
-  if ((['echarts', 'echart'] as string[]).includes(language!)) {
+  if (CHART_LANGUAGES.includes(language as any)) {
     return (
-      <div className="relative" >
+      <div className="relative">
         {renderCodeContent}
       </div>
     );
   }
 
-  if ((['map'] as string[]).includes(language!)) {
+  if (MAP_LANGUAGES.includes(language as any)) {
     return (
       <div className="relative border-border">
         {renderCodeContent}
@@ -293,8 +343,7 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
     );
   }
 
-
-  if ((['html'] as string[]).includes(language!)) {
+  if (HTML_LANGUAGES.includes(language as any)) {
     return (
       <div className="relative overflow-hidden rounded-t-lg bg-secondary border border-border">
         <div className="flex justify-between h-9 items-center p-1 pl-3 bg-secondary text-secondary-foreground border-b border-border">
@@ -315,7 +364,7 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  onClick={() => downloadHtml(content)} 
+                  onClick={handleDownloadHtml} 
                   disabled={!isInputStable || !content.trim()} 
                   className="size-6 hover:bg-accent rounded-sm flex items-center justify-center text-secondary-foreground"
                 >
@@ -324,7 +373,7 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
               </TooltipTrigger>
               <TooltipContent>下载</TooltipContent>
             </Tooltip>
-            {renderCollapseButton()}
+            {renderCollapseButton}
             <CopyButton content={content} />
           </div>
         </div>
@@ -337,11 +386,11 @@ const CodeBlock: any = memo(({ inline, className, children, ...props }: any) => 
   }
 
   return (
-  <div className="relative overflow-hidden rounded-t-lg bg-secondary border border-border">
-          <div className="flex justify-between h-9 items-center p-1 pl-3 bg-secondary text-secondary-foreground border-b border-border">
+    <div className="relative overflow-hidden rounded-t-lg bg-secondary border border-border">
+      <div className="flex justify-between h-9 items-center p-1 pl-3 bg-secondary text-secondary-foreground border-b border-border">
         <div className="font-bold text-lg">{languageShowName}</div>
         <div className="flex items-center gap-1 mr-2">
-          {renderCollapseButton()}
+          {renderCollapseButton}
           <CopyButton content={content} />
         </div>
       </div>

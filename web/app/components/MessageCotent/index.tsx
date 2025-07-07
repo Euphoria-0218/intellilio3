@@ -58,7 +58,7 @@ const MessageContent = ({
     return (
         <div
             ref={containerRef}
-            className={`space-y-4 pb-16 h-full ${className}`}
+            className={`space-y-4 x-4 h-full ${className}`}
         >
             {/* Welcome Message Section */}
             {welcomeMessage && welcomeMessage.content && (
@@ -147,7 +147,7 @@ const MessageContent = ({
                     </div>
                 )
             })}
-            <div className='h-16 mb-4'></div>
+            <div className='mb-8'></div>
 
             <FilePreviewModal
                 filename={currentPreviewFile?.filename}

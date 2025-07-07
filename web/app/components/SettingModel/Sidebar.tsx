@@ -33,7 +33,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                                 return (
                                     <Button
                                         key={item.key}
-                                        variant="ghost"
+                                        variant="iconOnly"
                                         onClick={onPrivacyClick}
                                         className="w-full justify-start gap-3 px-3 py-2.5 h-auto text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-all duration-200"
                                     >
@@ -50,7 +50,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                                 return (
                                     <Button
                                         key={item.key}
-                                        variant="ghost"
+                                        variant="iconOnly"
                                         onClick={onTermsClick}
                                         className="w-full justify-start gap-3 px-3 py-2.5 h-auto text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-all duration-200"
                                     >
@@ -66,7 +66,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                             return (
                                 <Button
                                     key={item.key}
-                                    variant={activeItem === item.key ? "default" : "ghost"}
+                                    variant="iconOnly"
                                     onClick={() => setActiveItem(item.key)}
                                     className={`w-full justify-start gap-3 px-3 py-2.5 h-auto text-sm transition-all duration-200 ${
                                         activeItem === item.key 

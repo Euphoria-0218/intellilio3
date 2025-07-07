@@ -37,7 +37,7 @@ const UserBubble = ({
 
   return (
     <div 
-      className="flex justify-end mb-4 group w-full"
+      className="flex justify-end mb-4 group w-full max-w-[65%]"
       onMouseEnter={() => setShowCopyButton(true)}
       onMouseLeave={() => setShowCopyButton(false)}
     >
