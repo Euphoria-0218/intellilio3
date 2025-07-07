@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
-import emails 
+import emails
 import jwt
 from jinja2 import Template
 from jwt.exceptions import InvalidTokenError
@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 JWT_ALGORITHM = settings.ALGORITHM
 
+
 @dataclass
 class EmailData:
     html_content: str
@@ -25,7 +26,7 @@ class EmailData:
 def render_email_template(*, template_name: str, context: dict[str, Any]) -> str:
     template_str = (
         Path(__file__).parent / "email-templates" / "build" / template_name
-    ).read_text()
+    ).read_text(encoding="utf-8")
     html_content = Template(template_str).render(context)
     return html_content
 
@@ -82,9 +83,7 @@ def generate_reset_password_email(email_to: str, email: str, token: str) -> Emai
     return EmailData(html_content=html_content, subject=subject)
 
 
-def generate_new_account_email( 
-    email_to: str, username: str, token: str
-) -> EmailData:
+def generate_new_account_email(email_to: str, username: str, token: str) -> EmailData:
     project_name = settings.SERVER_NAME
     subject = f"{project_name} - 新账户 {username}"
     link = f"{settings.SERVER_FRONTEND_HOST}/new-account?token={token}"
