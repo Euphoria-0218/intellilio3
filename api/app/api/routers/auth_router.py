@@ -235,15 +235,15 @@ async def register(
                 msg="注册成功，请在邮箱中激活账号"
             ).model_dump()
         return ResponseModel.success(msg="注册成功").model_dump()
-
     except Exception as e:
         session.rollback()
         logger.error(f"注册失败: {e}")
-        user = UserManager.get_user_by_email(
-            session, userRegisterInfo.email
-        )  # 出现错误时防止注册信息已经创建无法重新注册
-        if user:
-            UserManager.delete_user(session, user.id)
+        if not isinstance(e, HTTPException):
+            user = UserManager.get_user_by_email(
+                session, userRegisterInfo.email
+            )  # 出现错误时防止注册信息已经创建无法重新注册
+            if user:
+                UserManager.delete_user(session, user.id)
         raise HTTPException(status_code=500, detail="注册失败")
 
 
