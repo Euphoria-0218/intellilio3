@@ -1,6 +1,4 @@
 from fastapi import APIRouter, Depends, Query, Request, HTTPException
-from sqlalchemy.orm import Session
-from sqlmodel import select
 from app.core.email.email import (
     generate_new_account_email,
     generate_auth_token,

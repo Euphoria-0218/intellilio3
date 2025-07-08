@@ -1,4 +1,3 @@
-import logging
 from typing import Annotated
 import jwt
 from fastapi import Depends, HTTPException, Request
@@ -139,4 +138,45 @@ def verify_refresh_token(request: Request, credentials: HTTPAuthorizationCredent
 
 
 
+def verify_admin_access_token(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
+    """
+    验证 JWT 令牌
+    :param credentials: 从请求头中获取的令牌凭证
+    :return: 解析后的令牌数据
+    
+    
+    
+    id: str | None = None
+    name: str | None = None
+    role: str | None = None
+    status: str | None = None
+    ip: IPvAnyAddress | None = None
+    client_type: str | None = None
+    
+    
+    """
+    token = credentials.credentials
+    ip = get_client_ip(request) 
+    try:
+        payload = jwt.decode(token, JWT_ACCESS_SECRET_KEY, algorithms=[JWT_ALGORITHM])
+        if payload["status"] == "banned":
+            raise HTTPException(status_code=401, detail="用户状态异常")
+        
+        if payload["client_type"] != "web":
+            if ip != payload["ip"]:
+                raise HTTPException(status_code=401, detail="IP地址不匹配")
+        
+        if payload["role"] != "admin":
+            raise HTTPException(status_code=401, detail="用户无权限")
+        
+        return payload
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token 已经过期")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="无效 Token")
+
+
+
+
 UserPayloadDep = Annotated[dict, Depends(verify_access_token)]
+AdminPayloadDep = Annotated[dict, Depends(verify_admin_access_token)]

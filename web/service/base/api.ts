@@ -1,8 +1,6 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios'
-import { getAccessToken,  clearAllTokens } from '@/utils/token'
+import { getAccessToken, clearAllTokens } from '@/utils/token'
 import { ResponseModel } from '@/models/response'
-
-// 定义后端响应类型，对应Python的ResponseModel
 
 
 // 创建axios实例
@@ -33,7 +31,7 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
     (response: AxiosResponse<ResponseModel>) => {
         const { data } = response
-        
+
         // 检查业务状态
         if (data.status === 'success') {
             return response
@@ -45,7 +43,7 @@ apiClient.interceptors.response.use(
     (error: AxiosError<ResponseModel>) => {
         if (error.response) {
             const { status, data } = error.response
-            
+
             switch (status) {
                 case 401:
                     // 未授权，清除token并跳转登录
@@ -68,7 +66,7 @@ apiClient.interceptors.response.use(
                 default:
                     break
             }
-            
+
             // 如果后端返回了ResponseModel格式的错误数据
             if (data && typeof data === 'object' && 'status' in data) {
                 return Promise.reject(new BusinessError(data.msg || '请求失败', data.code || status, data))
@@ -80,7 +78,7 @@ apiClient.interceptors.response.use(
             // 其他错误
             return Promise.reject(new RequestError(error.message))
         }
-        
+
         return Promise.reject(error)
     }
 )
@@ -89,7 +87,7 @@ apiClient.interceptors.response.use(
 class BusinessError extends Error {
     public code: number
     public data?: any
-    
+
     constructor(message: string, code: number = 400, data?: any) {
         super(message)
         this.name = 'BusinessError'
@@ -125,7 +123,7 @@ class ApiService {
             throw this.handleError(error)
         }
     }
-    
+
     /**
      * POST请求
      */
@@ -137,7 +135,7 @@ class ApiService {
             throw this.handleError(error)
         }
     }
-    
+
     /**
      * PUT请求
      */
@@ -149,7 +147,7 @@ class ApiService {
             throw this.handleError(error)
         }
     }
-    
+
     /**
      * DELETE请求
      */
@@ -161,7 +159,7 @@ class ApiService {
             throw this.handleError(error)
         }
     }
-    
+
     /**
      * PATCH请求
      */
@@ -173,7 +171,7 @@ class ApiService {
             throw this.handleError(error)
         }
     }
-    
+
     /**
      * 上传文件
      */
@@ -182,7 +180,7 @@ class ApiService {
         if (file instanceof File) {
             formData.append('file', file)
         }
-        
+
         try {
             const response = await apiClient.post<ResponseModel<T>>(url, formData, {
                 ...config,
@@ -196,7 +194,7 @@ class ApiService {
             throw this.handleError(error)
         }
     }
-    
+
     /**
      * 获取完整响应（包含status、code、msg等信息）
      */
@@ -208,7 +206,7 @@ class ApiService {
             throw this.handleError(error)
         }
     }
-    
+
     /**
      * 错误处理
      */
@@ -216,7 +214,7 @@ class ApiService {
         if (error instanceof BusinessError || error instanceof NetworkError || error instanceof RequestError) {
             return error
         }
-        
+
         if (axios.isAxiosError(error)) {
             const axiosError = error as AxiosError<ResponseModel>
             if (axiosError.response?.data) {
@@ -228,7 +226,7 @@ class ApiService {
             }
             return new NetworkError(axiosError.message)
         }
-        
+
         return new RequestError(error.message || '未知错误')
     }
 }
@@ -243,42 +241,41 @@ export type { ResponseModel }
 async function processStream(
     reader: ReadableStreamDefaultReader,
     callbacks: {
-      onMessage: (data: any) => void;
-      onError?: (error: Error) => void;
-      onComplete?: () => void;
+        onMessage: (data: any) => void;
+        onError?: (error: Error) => void;
+        onComplete?: () => void;
     }
-  ) {
+) {
     const decoder = new TextDecoder();
     let buffer = '';
-  
+
     try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          callbacks.onComplete?.();
-          break;
-        }
-  
-        buffer += decoder.decode(value);
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-  
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            try {
-              const data = JSON.parse(line.substring(6));
-              callbacks.onMessage(data);
-            } catch (e) {
-              callbacks.onError?.(e as Error);
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) {
+                callbacks.onComplete?.();
+                break;
             }
-          }
+
+            buffer += decoder.decode(value);
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+                if (line.startsWith('data: ')) {
+                    try {
+                        const data = JSON.parse(line.substring(6));
+                        callbacks.onMessage(data);
+                    } catch (e) {
+                        callbacks.onError?.(e as Error);
+                    }
+                }
+            }
         }
-      }
     } catch (error) {
-      callbacks.onError?.(error as Error);
+        callbacks.onError?.(error as Error);
     }
-  }
-  
-  export { processStream }
-  
-  
+}
+
+export { processStream }
+
