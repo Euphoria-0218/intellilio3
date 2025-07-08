@@ -140,7 +140,7 @@ def verify_refresh_token(request: Request, credentials: HTTPAuthorizationCredent
 
 def verify_admin_access_token(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
     """
-    验证 JWT 令牌
+    验证 JWT 令牌 并 判断是否为管理员
     :param credentials: 从请求头中获取的令牌凭证
     :return: 解析后的令牌数据
     

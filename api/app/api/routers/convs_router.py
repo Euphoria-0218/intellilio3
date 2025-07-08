@@ -3,8 +3,7 @@ from fastapi import APIRouter, HTTPException, Request, Depends
 from app.core.auth.token import verify_access_token, UserPayloadDep
 from app.db import SessionDep
 from app.crud.conv import ConvManager
-from app.schemas.conv import ConvCreate, ConvOutput, ConvResponse
-from app.schemas.error import NotFoundError, DBError
+from app.schemas.conv import ConvCreate
 from app.schemas.response import ResponseModel
 import logging
 

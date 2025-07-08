@@ -66,6 +66,11 @@ class TimeoutError(Exception):
     pass
 
 
+class DBError(Exception):
+    """数据库操作异常"""
+    pass
+
+
 class BusinessLogicError(Exception):
     """业务逻辑错误
     
@@ -75,11 +80,10 @@ class BusinessLogicError(Exception):
     pass
 
 
-class DBError(Exception):
-    """数据库操作异常"""
-    pass
-
 
 class ValidationError(Exception):
     """数据校验异常"""
     pass
+
+
+
