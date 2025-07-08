@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios'
 import { ResponseModel } from '@/models/response'
+import { BusinessError, NetworkError, RequestError } from '@/models/error'
 
 // 创建公共axios实例（不携带JWT token）
 const publicApiClient: AxiosInstance = axios.create({
@@ -32,12 +33,12 @@ publicApiClient.interceptors.response.use(
             return response
         } else {
             // 业务错误
-            return Promise.reject(new PublicBusinessError(data.msg || '业务处理失败', data.code, data))
+            return Promise.reject(new BusinessError(data.msg || '业务处理失败', data.code))
         }
     },
-    (error: AxiosError<ResponseModel>) => {
-        if (error.response) {
-            const { status, data } = error.response
+    (error: AxiosError<any>) => {
+        if (error.status) {
+            const status = error.status
             
             switch (status) {
                 case 400:
@@ -53,49 +54,17 @@ publicApiClient.interceptors.response.use(
                 default:
                     break
             }
+            return Promise.reject(new RequestError(error.message || error.response?.data?.details || '请求错误'))
             
-            // 如果后端返回了ResponseModel格式的错误数据
-            if (data && typeof data === 'object' && 'status' in data) {
-                return Promise.reject(new PublicBusinessError(data.msg || '请求失败', data.code || status, data))
-            }
         } else if (error.request) {
             // 网络错误
-            return Promise.reject(new PublicNetworkError('网络连接失败，请检查网络设置'))
+            return Promise.reject(new NetworkError('网络连接失败，请检查网络设置'))
         } else {
             // 其他错误
-            return Promise.reject(new PublicRequestError(error.message))
+            return Promise.reject(new RequestError(error.message))
         }
-        
-        return Promise.reject(error)
     }
 )
-
-// 自定义错误类
-class PublicBusinessError extends Error {
-    public code: number
-    public data?: any
-    
-    constructor(message: string, code: number = 400, data?: any) {
-        super(message)
-        this.name = 'PublicBusinessError'
-        this.code = code
-        this.data = data
-    }
-}
-
-class PublicNetworkError extends Error {
-    constructor(message: string) {
-        super(message)
-        this.name = 'PublicNetworkError'
-    }
-}
-
-class PublicRequestError extends Error {
-    constructor(message: string) {
-        super(message)
-        this.name = 'PublicRequestError'
-    }
-}
 
 // 公共API服务封装
 class PublicApiService {
@@ -197,28 +166,12 @@ class PublicApiService {
     /**
      * 错误处理
      */
-    private static handleError(error: any): Error {
-        if (error instanceof PublicBusinessError || error instanceof PublicNetworkError || error instanceof PublicRequestError) {
-            return error
-        }
-        
-        if (axios.isAxiosError(error)) {
-            const axiosError = error as AxiosError<ResponseModel>
-            if (axiosError.response?.data) {
-                return new PublicBusinessError(
-                    axiosError.response.data.msg || '请求失败',
-                    axiosError.response.data.code || axiosError.response.status,
-                    axiosError.response.data
-                )
-            }
-            return new PublicNetworkError(axiosError.message)
-        }
-        
-        return new PublicRequestError(error.message || '未知错误')
+    private static handleError(error: any): Error {        
+        return new Error(error.message)
     }
 }
 
 // 导出
 export default publicApiClient
-export { PublicApiService, PublicBusinessError, PublicNetworkError, PublicRequestError }
+export { PublicApiService, BusinessError, NetworkError, RequestError }
 export type { ResponseModel } 

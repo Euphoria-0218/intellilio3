@@ -1,6 +1,6 @@
 from typing import List, Union
-from fastapi import APIRouter, Query, Request, Depends
-from app.core.auth.token import verify_access_token, UserPayloadDep
+from fastapi import APIRouter, Query, Request
+from app.core.auth.token import UserPayloadDep
 from app.db import SessionDep
 from app.crud.app import AppManager
 from app.schemas.app import AppOutput, SimpleApp, SimpleAppsArray

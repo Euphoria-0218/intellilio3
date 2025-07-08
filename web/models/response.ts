@@ -26,7 +26,7 @@ export interface PaginatedResponse<T> {
 export interface ResponseModel<T = any> {
     status: 'success' | 'error'
     code: number
-    msg?: string
+    msg: string
     data?: T
 }
 

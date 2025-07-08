@@ -1,4 +1,4 @@
-interface MessageFile {
+export interface MessageFile {
     id: string;
     type: string; 
     url: string;
@@ -10,7 +10,7 @@ interface MessageFile {
     transfer_method?: 'local_file' | 'web_url';
 }
 
-interface RetrieverResource {
+export interface RetrieverResource {
     position: number;
     dataset_id: string;
     dataset_name: string;
@@ -21,15 +21,15 @@ interface RetrieverResource {
     content: string;
 }
 
-interface Feedback {
+export interface Feedback {
     rating: "like" | "dislike" | null; // "like" or "dislike"
 }
 
-interface MessageInputs {
+export interface MessageInputs {
     [key: string]: any;
 }
 
-interface AgentThought {
+export interface AgentThought {
     id?: string;
     message_id?: string;
     position: number;
@@ -43,7 +43,7 @@ interface AgentThought {
     conversation_id?: string;
 }
 
-type Message = {
+export interface Message {
     id: string;
     conversation_id: string;
     agent_thoughts: AgentThought[];
@@ -56,14 +56,4 @@ type Message = {
     feedback: Feedback | null;
     retriever_resources: RetrieverResource[];
     created_at: Date;
-};
-
-
-export type {
-    Message,
-    MessageFile,
-    RetrieverResource,
-    Feedback,
-    MessageInputs,
-    AgentThought
 };

@@ -13,12 +13,8 @@ class AudioService {
      * @returns 识别的文字结果
      */
     static async asrInstant(audioFile: File): Promise<string> {
-        try {
             const response = await ApiService.upload<AsrInstantResponse>('/audio/asr/instant', audioFile)
             return response.text
-        } catch (error) {
-            throw error
-        }
     }
 }
 

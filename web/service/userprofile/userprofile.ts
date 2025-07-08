@@ -1,9 +1,6 @@
 import { ApiService } from "../base/api";
 import {  UserInfo, UserBaseInfo } from "@/models/user";
 
-
-
-
 // 获取用户基本信息
 async function getUserBaseInfo(): Promise<UserBaseInfo> {
     return await ApiService.get<UserBaseInfo>('/profile/base/info');

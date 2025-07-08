@@ -1,4 +1,4 @@
-from typing import Generic, TypeVar, Optional
+from typing import Generic, TypeVar
 from pydantic import BaseModel, Field
 
 T = TypeVar('T')
@@ -70,5 +70,7 @@ class ServiceUnavailableErrorModel(ErrorResponseModel):
 class RateLimitExceededErrorModel(ErrorResponseModel):
     def __init__(self, msg: str = "请求频率过高", code: int = 200):
         super().__init__(status="error", code=code, msg=msg)
+
+
 
 
