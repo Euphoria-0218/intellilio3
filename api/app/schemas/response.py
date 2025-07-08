@@ -19,7 +19,7 @@ class ResponseModel(BaseModel, Generic[T]):
     
     
     
-class SuccessResponseModel(BaseModel):
+class SuccessResponseModel(BaseModel, Generic[T]):
     status: str = Field(..., description="请求状态: success/error")
     code: int = Field(..., description="状态码")
     msg: str | None = Field(None, description="提示信息")
