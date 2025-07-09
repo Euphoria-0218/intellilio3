@@ -1,8 +1,9 @@
 import { AxiosProgressEvent } from 'axios';
 import { ApiService } from "../base/api"
 import { Message } from '@/models/messages';
-import { processStream } from "../base/api";
+
 import { getAccessToken } from '@/utils/token';
+import { processStream } from '../base/utils';
 
 interface FeedbackParams {
     message_id: string;

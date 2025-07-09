@@ -1,7 +1,7 @@
 // agent.ts - Agent相关API接口
 import { ApiService } from '../base/api';
-import { processStream } from '../base/api';
 import { getAccessToken } from '@/utils/token';
+import { processStream } from '../base/utils';
 
 const AGENT_API_PREFIX = '/agents/agent';
 

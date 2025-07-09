@@ -98,8 +98,8 @@ const SettingModal: React.FC<SettingModalProps> = ({ visible, onCancel }) => {
         setIsLoadingChangelog(true);
         try {
             const response = await getChangeLog();
-            if (response.status === 'success' && response.data) {
-                setChangelogData(response.data);
+            if (response) {
+                setChangelogData(response);
             } else {
                 toast.error('获取更新日志失败');
             }

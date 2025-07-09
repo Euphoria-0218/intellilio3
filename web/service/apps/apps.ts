@@ -6,49 +6,33 @@ import { App, SimpleApp } from '@/models/apps';
  * 获取所有应用（分页）
  */
 async function getAllApps(page?: number, per_page?: number): Promise<ApiResponse<PaginatedResponse<SimpleApp>>> {
-    try {
-        return await ApiService.getFullResponse<PaginatedResponse<SimpleApp>>('/apps/app', {
-            params: {
-                page,
-                per_page
-            }
-        });
-    } catch (error) {
-        throw error;
-    }
+    return await ApiService.getFullResponse<PaginatedResponse<SimpleApp>>('/apps/app', {
+        params: {
+            page,
+            per_page
+        }
+    });
 }
 
 /**
  * 根据ID获取应用详情
  */
 async function getAppByID(id: string): Promise<ApiResponse<App>> {
-    try {
-        return await ApiService.getFullResponse<App>(`/apps/app/${id}`);
-    } catch (error) {
-        throw error;
-    }
+    return await ApiService.getFullResponse<App>(`/apps/app/${id}`);
 }
 
 /**
  * 获取默认应用
  */
 async function getDefaultApp(): Promise<ApiResponse<SimpleApp>> {
-    try {
-        return await ApiService.getFullResponse<SimpleApp>('/apps/default');
-    } catch (error) {
-        throw error;
-    }
+    return await ApiService.getFullResponse<SimpleApp>('/apps/default');
 }
 
 /**
  * 获取推荐应用列表
  */
 async function getRecommendedApps(): Promise<ApiResponse<SimpleApp[]>> {
-    try {
-        return await ApiService.getFullResponse<SimpleApp[]>('/apps/recommend');
-    } catch (error) {
-        throw error;
-    }
+    return await ApiService.getFullResponse<SimpleApp[]>('/apps/recommend');
 }
 
 /**
