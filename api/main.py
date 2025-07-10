@@ -100,7 +100,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     return JSONResponse(
         status_code=200,
         content=ResponseModel.error(
-            msg=f"参数错误: {error_msg}", code=400
+            msg=f"参数错误: {error_msg}", code=200
         ).model_dump(),
     )
 
