@@ -41,7 +41,7 @@ async def get_apps_by_tags(
         )
     except NotFoundError as e:
         # 处理未找到资源的错误
-        logger.error("error: %s", e)
+        logger.warning("warning: %s", e)
         return NotFoundErrorModel(msg=str(e))
     except DBError as e:
         # 处理数据库操作异常
@@ -65,7 +65,7 @@ async def get_recommend_apps(
         return ResponseModel.success(res)
     except NotFoundError as e:
         # 处理未找到资源的错误
-        logger.error("error: %s", e)
+        logger.warning("warning: %s", e)
         return NotFoundErrorModel(msg=str(e))
     except DBError as e:
         # 处理数据库操作异常
@@ -88,7 +88,7 @@ async def get_default_app(
         return ResponseModel.success(res)
     except NotFoundError as e:
         # 处理未找到资源的错误
-        logger.error("error: %s", e)
+        logger.warning("warning: %s", e)
         return NotFoundErrorModel(msg=str(e))
     except DBError as e:
         # 处理数据库操作异常
@@ -109,7 +109,7 @@ async def get_one_app(
         return ResponseModel.success(res)
     except NotFoundError as e:
         # 处理未找到资源的错误
-        logger.error("error: %s", e)
+        logger.warning("warning: %s", e)
         return NotFoundErrorModel(msg=str(e))
     except DBError as e:
         # 处理数据库操作异常
@@ -146,7 +146,7 @@ async def get_all_apps(
         )
     except NotFoundError as e:
         # 处理未找到资源的错误
-        logger.error("error: %s", e)
+        logger.warning("warning: %s", e)
         return NotFoundErrorModel(msg=str(e))
     except DBError as e:
         # 处理数据库操作异常
@@ -182,6 +182,7 @@ async def search_app(
             msg="获取成功",
         )
     except NotFoundError as e:
+        logger.warning("warning: %s", e)
         return NotFoundErrorModel(msg=str(e))
     except Exception as e:
         logger.error("error: %s", e)
