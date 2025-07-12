@@ -40,41 +40,63 @@ class AppManager:
         app_extra_info: AppExtraInfo = None,
     ) -> App | None:
         """Create new app with validation and transaction handling"""
-
-        new_app = App(
-            name=name,
-            author=author,
-            description=description,
-            tags=tags,
-            mode=mode,
-            status=status,
-            source=source,
-            icon=icon,
-            api_key=api_key,
-            extraInfo=app_extra_info,
-        )
-        session.add(new_app)
-        session.commit()
-        return new_app
+        try:
+            new_app = App(
+                name=name,
+                author=author,
+                description=description,
+                tags=tags,
+                mode=mode,
+                status=status,
+                source=source,
+                icon=icon,
+                api_key=api_key,
+                extraInfo=app_extra_info,
+            )
+            session.add(new_app)
+            session.commit()
+            return new_app
+        except Exception as e:
+            session.rollback()
+            logger.error(f"Database error creating app: {str(e)}", exc_info=True)
+            raise DBError(f"创建应用失败: {e}")
 
     @staticmethod
     def delete_app(session: Session, app_id: str) -> bool:
-        """Delete app with proper transaction handling"""
-        app = AppManager.get_app_by_id(session, app_id)
-        session.delete(app)
-        session.commit()
-        return True
+        try:
+            """Delete app with proper transaction handling"""
+            app = AppManager.get_app_by_id(session, app_id)
+            if not app:
+                raise NotFoundError("App未找到")
+            session.delete(app)
+            session.commit()
+            return True
+        except NotFoundError as e:
+            session.rollback()
+            raise e
+        except Exception as e:
+            session.rollback()
+            raise DBError(f"删除应用失败: {e}")
 
     @staticmethod
     def update_app_status(
         session: Session, app_id: str, new_status: bool
     ) -> bool | None:
         """Update app status with transaction handling"""
-        app = AppManager.get_app_by_id(session, app_id)
-        app.status = new_status
-        session.add(app)
-        session.commit()
-        return app.status
+        try:
+            app = AppManager.get_app_by_id(session, app_id)
+            if not app:
+                raise NotFoundError("App未找到")
+            app.status = new_status
+            session.add(app)
+            session.commit()
+            return app.status
+        except NotFoundError as e:
+            session.rollback()
+            raise e
+        except Exception as e:
+            session.rollback()
+            raise DBError(f"更新应用状态失败: {e}")
 
     @staticmethod
     def update_app_info(session: Session, update_app: App) -> bool | None:
