@@ -56,7 +56,7 @@ async def add_user_app(
         return DBErrorModel(msg=str(e))
     except Exception as e:
         logger.error(f"添加用户App失败: {e}")
-        return ResponseModel.error(msg="添加用户App失败", code=500)
+        return ResponseModel.error(msg="服务器内部错误", code=500)
 
 
 @userapps_router.get("/one/{id}", response_model=ResponseModel[UserAppOutput])
@@ -73,7 +73,7 @@ async def get_user_app(
         return NotFoundErrorModel(msg=str(e))
     except Exception as e:
         logger.error(f"获取用户App失败: {e}")
-        return ResponseModel.error(msg="获取用户App失败", code=500)
+        return ResponseModel.error(msg="服务器内部错误", code=500)
 
 
 @userapps_router.post("/update/{id}")
@@ -106,7 +106,7 @@ async def update_user_app(
         return DBErrorModel(msg=str(e))
     except Exception as e:
         logger.error(str(e))
-        return ResponseModel.error(msg="更新用户App失败", code=500)
+        return ResponseModel.error(msg="服务器内部错误", code=500)
 
 
 @userapps_router.post("/delete/{id}")
@@ -126,7 +126,7 @@ async def delete_user_app(
         return DBErrorModel(msg=str(e))
     except Exception as e:
         logger.error(str(e))
-        return ResponseModel.error(msg="删除用户App失败", code=500)
+        return ResponseModel.error(msg="服务器内部错误", code=500)
 
 
 @userapps_router.get("/current/all", response_model=ResponseModel[UserAppSimpleArray])
@@ -159,7 +159,7 @@ async def list_my_user_apps(
         return NotFoundErrorModel(msg=str(e))
     except Exception as e:
         logger.error(f"获取我的App列表失败: {e}")
-        return ResponseModel.error(msg="获取我的App列表失败", code=500)
+        return ResponseModel.error(msg="服务器内部错误", code=500)
 
 
 @userapps_router.get("/public", response_model=ResponseModel[UserAppSimpleArray])
@@ -189,7 +189,7 @@ async def list_public_apps(
         return NotFoundErrorModel(msg=str(e))
     except Exception as e:
         logger.error(f"获取公开App列表失败: {e}")
-        return ResponseModel.error(msg="获取公开App列表失败", code=500)
+        return ResponseModel.error(msg="服务器内部错误", code=500)
 
 
 @userapps_router.get("/search", response_model=ResponseModel[UserAppSimpleArray])
@@ -220,7 +220,7 @@ async def search_user_apps(
         return NotFoundErrorModel(msg=str(e))
     except Exception as e:
         logger.error(f"搜索用户App失败: {e}")
-        return ResponseModel.error(msg="搜索失败", code=500)
+        return ResponseModel.error(msg="服务器内部错误", code=500)
 
 
 @userapps_router.get("/tags", response_model=ResponseModel[UserAppSimpleArray])
@@ -253,7 +253,7 @@ async def get_userapps_by_tags(
     except DBError as e:
         return DBErrorModel(msg=str(e))
     except Exception as e:
-        return ResponseModel.error(msg="获取失败", code=500)
+        return ResponseModel.error(msg="服务器内部错误", code=500)
 
 
 @userapps_router.get(
@@ -273,7 +273,7 @@ async def get_all_tags(request: Request, session: SessionDep, payload: UserPaylo
         return DBErrorModel(msg=str(e))
     except Exception as e:
         logger.error(f"获取标签列表失败: {e}")
-        return ResponseModel.error(msg="获取标签列表失败", code=500)
+        return ResponseModel.error(msg="服务器内部错误", code=500)
 
 
 @userapps_router.get(
@@ -300,4 +300,4 @@ async def get_popular_tags(
     except DBError as e:
         return DBErrorModel(msg=str(e))
     except Exception as e:
-        return ResponseModel.error(msg="获取热门标签失败", code=500)
+        return ResponseModel.error(msg="服务器内部错误", code=500)
