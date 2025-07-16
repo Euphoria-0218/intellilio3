@@ -12,13 +12,14 @@ import { getHistoryMessages } from '@/service/agents/chat';
 import { agentGetHistoryMessages } from '@/service/agents/agent';
 import { getConvIdFromSession, setConvIdToSession } from '@/utils/convs';
 import toast from 'react-hot-toast';
+import { handleError } from './utils';
 
 interface UseAppSessionResult {
     // 当前应用信息
     currentAppId: string;
     currentAppType: string;
     currentAppMode: string;
-     currentApp: App | UserAppResponse | null;
+    currentApp: App | UserAppResponse | null;
     currentConversation: Conversation | null;
     setCurrentConversation: (conversation: Conversation) => void;
     // 状态
@@ -27,9 +28,9 @@ interface UseAppSessionResult {
     // 操作方法
     initializeApp: () => Promise<void>;
     loadConversationMessages: (
-        conversationId?: string, 
-        appId?: string, 
-        appType?: string, 
+        conversationId?: string,
+        appId?: string,
+        appType?: string,
         appMode?: string,
     ) => Promise<void>;
     resetState: () => void;
@@ -41,7 +42,7 @@ interface SessionError extends Error {
     retryable?: boolean;
 }
 
-export const useAppSession = ( 
+export const useAppSession = (
     setLoading: (loading: boolean) => void,
     setMessages: (messages: Message[]) => void,
     onAutoScroll?: () => void
@@ -60,7 +61,7 @@ export const useAppSession = (
     const reParams = searchParams.get('re') || '0';
 
     const [currentApp, setCurrentApp] = useState<App | UserAppResponse | null>(null);
-    const [currentConversation, setCurrentConversation] = useState<Conversation>( {
+    const [currentConversation, setCurrentConversation] = useState<Conversation>({
         id: '',
         name: '新的对话',
         app_id: '',
@@ -105,38 +106,7 @@ export const useAppSession = (
 
 
 
-    // 错误处理函数
-    const handleError = useCallback((error: unknown, context: string): SessionError => {
-        let sessionError: SessionError;
-        
-        if (error instanceof Error) {
-            if (error.name === 'AbortError') {
-                sessionError = new Error('操作已取消') as SessionError;
-                sessionError.code = 'ABORTED';
-                sessionError.retryable = false;
-            } else if (error.message.includes('404') || error.message.includes('不存在')) {
-                sessionError = new Error('应用不存在') as SessionError;
-                sessionError.code = 'NOT_FOUND';
-                sessionError.retryable = false;
-            } else if (error.message.includes('网络') || error.message.includes('Network')) {
-                sessionError = new Error('网络连接异常') as SessionError;
-                sessionError.code = 'NETWORK_ERROR';
-                sessionError.retryable = true;
-            } else {
-                sessionError = error as SessionError;
-                sessionError.retryable = true;
-            }
-        } else {
-            sessionError = new Error(`${context}失败`) as SessionError;
-            sessionError.retryable = true;
-        }
-        
-        return sessionError;
-    }, []);
 
-    
-    
-    
     // 加载应用信息
     const loadApp = useCallback(async (): Promise<App | UserAppResponse | null> => {
         if (!currentAppId || !currentAppType) {
@@ -160,15 +130,15 @@ export const useAppSession = (
         } catch (error) {
             throw handleError(error, '获取应用信息');
         }
-    }, [currentAppId, currentAppType, handleError]);
+    }, [currentAppId, currentAppType]);
 
-    
-    
-    
+
+
+
     // 加载会话信息
     const loadConversation = useCallback(async (conversationId: string): Promise<Conversation | null> => {
         if (!conversationId.trim()) return null;
-        
+
         try {
             const conversation = await getConversation(conversationId);
             return conversation;
@@ -181,20 +151,20 @@ export const useAppSession = (
 
     // 加载会话消息
     const loadConversationMessages = useCallback(async (
-        conversationId?: string, 
-        appId?: string, 
-        appType?: string, 
+        conversationId?: string,
+        appId?: string,
+        appType?: string,
         appMode?: string,
     ) => {
         const finalAppId = appId || currentAppId;
         const finalAppType = appType || currentAppType;
-        
+
         if (!finalAppId || !finalAppType) {
             return;
         }
 
         const convId = conversationId || getConvIdFromSession(finalAppId, finalAppType);
-        
+
         if (!convId) {
             setMessages([]);
             return;
@@ -212,19 +182,19 @@ export const useAppSession = (
 
             // 根据应用模式加载消息
             const loadMessages = appMode === 'agent' ? agentGetHistoryMessages : getHistoryMessages;
-            
+
             const messagesRes = await loadMessages({
                 app_id: finalAppId,
                 conversation_id: convId,
                 app_type: finalAppType
             });
-            
+
             if (messagesRes?.data && Array.isArray(messagesRes.data)) {
                 setMessages(messagesRes.data);
             } else {
                 setMessages([]);
             }
-            
+
         } catch {
             // 加载失败时清理相关状态
             setConvIdToSession(finalAppId, finalAppType, null);
@@ -239,10 +209,10 @@ export const useAppSession = (
         if (!currentAppId) {
             return;
         }
-        
+
         setLoading(true);
         setError(null);
-        
+
         try {
             // 1. 加载应用信息
             const app = await loadApp();
@@ -252,7 +222,7 @@ export const useAppSession = (
 
             // 2. 设置应用信息
             setCurrentApp(app);
-            
+
             // 3. 加载会话消息（如果存在）
             const convId = getConvIdFromSession(currentAppId, currentAppType) || '';
             await loadConversationMessages(convId, currentAppId, currentAppType, app.mode);
@@ -262,9 +232,9 @@ export const useAppSession = (
             const sessionError = handleError(error, '初始化应用');
             setError(sessionError.message);
         } finally {
-                setLoading(false);
+            setLoading(false);
         }
-    }, [currentAppId, setLoading, loadApp, setCurrentApp, currentAppType, loadConversationMessages, onAutoScroll, handleError]);
+    }, [currentAppId, setLoading, loadApp, setCurrentApp, currentAppType, loadConversationMessages, onAutoScroll]);
 
 
 
@@ -279,7 +249,7 @@ export const useAppSession = (
             if (currentConversation.name === newName) {
                 return;
             }
-            
+
             if (conversationId) {
                 await renameConversation(conversationId, newName)
             }

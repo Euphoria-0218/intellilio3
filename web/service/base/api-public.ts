@@ -27,7 +27,7 @@ publicApiClient.interceptors.request.use(
 publicApiClient.interceptors.response.use(
     (response: AxiosResponse<ResponseModel>) => {
         const { data } = response
-        
+
         // 检查业务状态
         if (data.status === 'success') {
             return response
@@ -39,7 +39,7 @@ publicApiClient.interceptors.response.use(
     (error: AxiosError<any>) => {
         if (error.status) {
             const status = error.status
-            
+
             switch (status) {
                 case 400:
                     break
@@ -55,7 +55,7 @@ publicApiClient.interceptors.response.use(
                     break
             }
             return Promise.reject(new RequestError(error.message || error.response?.data?.details || '请求错误'))
-            
+
         } else if (error.request) {
             // 网络错误
             return Promise.reject(new NetworkError('网络连接失败，请检查网络设置'))
@@ -72,62 +72,42 @@ class PublicApiService {
      * GET请求
      */
     static async get<T = any>(url: string, config?: AxiosRequestConfig): Promise<T> {
-        try {
-            const response = await publicApiClient.get<ResponseModel<T>>(url, config)
-            return response.data.data as T
-        } catch (error) {
-            throw this.handleError(error)
-        }
+        const response = await publicApiClient.get<ResponseModel<T>>(url, config)
+        return response.data.data as T
     }
-    
+
     /**
      * POST请求
      */
     static async post<T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
-        try {
-            const response = await publicApiClient.post<ResponseModel<T>>(url, data, config)
-            return response.data.data as T
-        } catch (error) {
-            throw this.handleError(error)
-        }
+        const response = await publicApiClient.post<ResponseModel<T>>(url, data, config)
+        return response.data.data as T
     }
-    
+
     /**
      * PUT请求
      */
     static async put<T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
-        try {
-            const response = await publicApiClient.put<ResponseModel<T>>(url, data, config)
-            return response.data.data as T
-        } catch (error) {
-            throw this.handleError(error)
-        }
+        const response = await publicApiClient.put<ResponseModel<T>>(url, data, config)
+        return response.data.data as T
     }
-    
+
     /**
      * DELETE请求
      */
     static async delete<T = any>(url: string, config?: AxiosRequestConfig): Promise<T> {
-        try {
-            const response = await publicApiClient.delete<ResponseModel<T>>(url, config)
-            return response.data.data as T
-        } catch (error) {
-            throw this.handleError(error)
-        }
+        const response = await publicApiClient.delete<ResponseModel<T>>(url, config)
+        return response.data.data as T
     }
-    
+
     /**
      * PATCH请求
      */
     static async patch<T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
-        try {
-            const response = await publicApiClient.patch<ResponseModel<T>>(url, data, config)
-            return response.data.data as T
-        } catch (error) {
-            throw this.handleError(error)
-        }
+        const response = await publicApiClient.patch<ResponseModel<T>>(url, data, config)
+        return response.data.data as T
     }
-    
+
     /**
      * 上传文件（公共接口）
      */
@@ -136,37 +116,28 @@ class PublicApiService {
         if (file instanceof File) {
             formData.append('file', file)
         }
-        
-        try {
-            const response = await publicApiClient.post<ResponseModel<T>>(url, formData, {
-                ...config,
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                    ...config?.headers,
-                },
-            })
-            return response.data.data as T
-        } catch (error) {
-            throw this.handleError(error)
-        }
+        const response = await publicApiClient.post<ResponseModel<T>>(url, formData, {
+            ...config,
+            headers: {
+                'Content-Type': 'multipart/form-data',
+                ...config?.headers,
+            },
+        })
+        return response.data.data as T
     }
-    
+
     /**
      * 获取完整响应（包含status、code、msg等信息）
      */
     static async getFullResponse<T = any>(url: string, config?: AxiosRequestConfig): Promise<ResponseModel<T>> {
-        try {
-            const response = await publicApiClient.get<ResponseModel<T>>(url, config)
-            return response.data
-        } catch (error) {
-            throw this.handleError(error)
-        }
+        const response = await publicApiClient.get<ResponseModel<T>>(url, config)
+        return response.data
     }
-    
+
     /**
      * 错误处理
      */
-    private static handleError(error: any): Error {        
+    private static handleError(error: any): Error {
         return new Error(error.message)
     }
 }
