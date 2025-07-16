@@ -1,10 +1,19 @@
 from uuid import UUID
 from app.models.models import App
 from sqlmodel import Session, select
+from app.schemas.error import DBError, NotFoundError
+
 
 def config_app_api_key(app_id: UUID, session: Session):
-    app_config = session.exec(select(App).where(App.id == app_id)).first()
-    return app_config.api_key
+    try:
+        app_config = session.exec(select(App).where(App.id == app_id)).first()
+        if not app_config:
+            raise NotFoundError("App configuration not found")
+        return app_config.api_key
+    except NotFoundError as e:
+        raise e
+    except Exception as e:
+        raise DBError(f"Failed to retrieve app API key: {str(e)}")
 
 
 class BaseApp(object):
