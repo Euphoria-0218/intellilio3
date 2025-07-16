@@ -1,12 +1,12 @@
 'use client'
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { Message, MessageFile, AgentThought } from '@/models/messages';
-import { 
-    agentChat, 
-    agentGetSuggestedQuestions, 
-    agentFeedbackMessage, 
+import {
+    agentChat,
+    agentGetSuggestedQuestions,
+    agentFeedbackMessage,
     agentStopResponding,
-    AgentChatBody 
+    AgentChatBody
 } from '@/service/agents/agent';
 import sanitizeInput from '@/utils/input';
 import { useChatInput } from '@/context/chatinput';
@@ -14,6 +14,7 @@ import toast from 'react-hot-toast';
 import { getConvIdFromSession, setConvIdToSession } from '@/utils/convs';
 import { createConversation, updateConversationTime } from '@/service/conversations/conversations';
 import { Conversation } from '@/models/conversations';
+import { handleError } from './utils';
 
 // TTS音频数据类型定义
 export interface TTSAudio {
@@ -32,11 +33,6 @@ interface UseAgentMessageProps {
     onAutoScroll?: () => void;
 }
 
-interface AgentError extends Error {
-    code?: string;
-    isNetworkError?: boolean;
-}
-
 export const useAgentMessage = ({
     currentAppType,
     currentAppId,
@@ -49,7 +45,7 @@ export const useAgentMessage = ({
     const [messageLoading, setMessageLoading] = useState(false);
     const [nextSuggestions, setNextSuggestions] = useState<string[]>([]);
     const [currentTaskId, setCurrentTaskId] = useState<string>('');
-    const [error, setError] = useState<AgentError | null>(null);
+    const [error, setError] = useState<Error | null>(null);
 
     // Abort controllers
     const chatAbortControllerRef = useRef<AbortController | null>(null);
@@ -61,9 +57,9 @@ export const useAgentMessage = ({
 
     // 更新消息
     const updateMessage = useCallback((messageId: string, updates: Partial<Message>) => {
-        setMessages((prevMessages: Message[]) => 
-            prevMessages.map((message: Message) => 
-                message.id === messageId 
+        setMessages((prevMessages: Message[]) =>
+            prevMessages.map((message: Message) =>
+                message.id === messageId
                     ? { ...message, ...updates }
                     : message
             )
@@ -77,14 +73,14 @@ export const useAgentMessage = ({
 
     // 删除消息
     const deleteMessage = useCallback((messageId: string) => {
-        setMessages((prevMessages: Message[]) => 
+        setMessages((prevMessages: Message[]) =>
             prevMessages.filter((message: Message) => message.id !== messageId)
         );
     }, [setMessages]);
 
     // 更新消息的Agent思考过程
     const updateMessageAgentThoughtByPosition = useCallback((messageId: string, position: number, agentThought: AgentThought) => {
-        setMessages((prevMessages: Message[]) => 
+        setMessages((prevMessages: Message[]) =>
             prevMessages.map((message: Message) => {
                 if (message.id === messageId) {
                     const updatedThoughts = [...(message.agent_thoughts || [])];
@@ -142,28 +138,6 @@ export const useAgentMessage = ({
         return cleanup;
     }, [cleanup]);
 
-    // 错误处理函数
-    const handleError = useCallback((error: unknown, defaultMessage: string): AgentError => {
-        let agentError: AgentError;
-        
-        if (error instanceof Error) {
-            if (error.name === 'AbortError') {
-                agentError = new Error('操作已取消') as AgentError;
-                agentError.code = 'ABORTED';
-            } else if (error.message.includes('网络')) {
-                agentError = new Error('网络连接异常，请检查网络设置') as AgentError;
-                agentError.isNetworkError = true;
-            } else {
-                agentError = error as AgentError;
-            }
-        } else {
-            agentError = new Error(defaultMessage) as AgentError;
-        }
-        
-        setError(agentError);
-        return agentError;
-    }, []);
-
     // 获取建议问题
     const getMessageSuggestions = useCallback(async (messageId: string, appId: string, appType: string) => {
         if (!messageId || !appId || !appType) return;
@@ -181,7 +155,7 @@ export const useAgentMessage = ({
                 app_id: appId,
                 app_type: appType
             });
-            
+
             if (res?.data && Array.isArray(res.data)) {
                 setNextSuggestions(res.data);
             }
@@ -212,13 +186,13 @@ export const useAgentMessage = ({
                 app_type: appType,
                 app_mode: 'agent',
                 name: title,
-                app_icon: '',   
+                app_icon: '',
                 created_at: new Date().toISOString(),
                 updated_at: new Date().toISOString(),
                 pinned: false,
             });
             setConvIdToSession(appId, appType, id);
-        } catch  {
+        } catch {
             toast.error('创建新会话失败');
         }
     }, [setCurrentConversation]);
@@ -231,10 +205,10 @@ export const useAgentMessage = ({
         }
 
         const finalQuery = sanitizeInput(question || value, { maxLength: 65536 });
-        
+
         // 确保 query 不为空
         if (!finalQuery.trim()) {
-            const error = new Error('消息内容不能为空') as AgentError;
+            const error = new Error('消息内容不能为空') as Error;
             error.code = 'EMPTY_QUERY';
             handleError(error, '消息内容不能为空');
             toast.error('消息内容不能为空');
@@ -244,7 +218,7 @@ export const useAgentMessage = ({
         // 获取当前会话ID
         const currentConvId = getConvIdFromSession(currentAppId, currentAppType) || '';
         const showMessageFiles = transformShowMessageFiles();
-        
+
         const tempMessage: Message = {
             id: 'temp-' + Date.now(),
             conversation_id: currentConvId,
@@ -262,10 +236,10 @@ export const useAgentMessage = ({
 
         // 取消之前的请求
         cleanup();
-        
+
         const newChatAbortController = new AbortController();
         chatAbortControllerRef.current = newChatAbortController;
-        
+
         // 清理输入和建议
         clearInput();
         setNextSuggestions([]);
@@ -277,25 +251,25 @@ export const useAgentMessage = ({
 
         try {
             const uploadmessagefiles = transformMessageFiles();
-            
+
             // 构建请求体
             const requestBody: AgentChatBody = {
                 app_id: appId,
                 query: tempMessage.query,
                 inputs: {
-                    "websearch_enabled": covsetting.websearch ? 1 : 0, 
+                    "websearch_enabled": covsetting.websearch ? 1 : 0,
                     "deepthinking_enabled": covsetting.deepthinking ? 1 : 0,
                 },
                 response_mode: 'streaming',
                 files: uploadmessagefiles || [],
                 auto_generate_name: true
             };
-            
+
             // 只有当convId不为空时才添加conversation_id
             if (currentConvId && currentConvId.trim() !== '') {
                 requestBody.conversation_id = currentConvId;
             }
-            
+
             let messageId = tempMessage.id;
             let answer = '';
             const messagefiles: MessageFile[] = [];
@@ -309,13 +283,13 @@ export const useAgentMessage = ({
                     if (status !== 'success') {
                         throw new Error(msg || '消息发送失败');
                     }
-                    
+
                     // 更新消息ID
                     if (data.message_id && messageId.includes('temp-')) {
                         messageId = data.message_id;
                         updateMessage(tempMessage.id, { id: messageId });
                     }
-                    
+
                     // 处理新会话
                     if (data.conversation_id && isNewConversation) {
                         realConversationId = data.conversation_id;
@@ -325,12 +299,12 @@ export const useAgentMessage = ({
                             isNewConversation = false;
                         }
                     }
-                    
+
                     // 设置任务ID
                     if (data.task_id) {
                         setCurrentTaskId(data.task_id);
                     }
-                    
+
                     // 处理不同事件
                     switch (data.event) {
                         case 'workflow_started':
@@ -338,7 +312,7 @@ export const useAgentMessage = ({
                         case 'node_finished':
                         case 'workflow_finished':
                             break;
-                            
+
                         case 'agent_thought':
                             if (data.position !== undefined) {
                                 const agentThought: AgentThought = {
@@ -356,7 +330,7 @@ export const useAgentMessage = ({
                                 updateMessageAgentThoughtByPosition(messageId, data.position, agentThought);
                             }
                             break;
-                            
+
                         case 'agent_message':
                         case 'message':
                             if (data.answer !== undefined) {
@@ -368,10 +342,10 @@ export const useAgentMessage = ({
                                 });
                             }
                             break;
-                            
+
                         case 'message_file':
                             if (data.id !== undefined) {
-                                messagefiles.push({ 
+                                messagefiles.push({
                                     id: data.id,
                                     type: data.type,
                                     url: data.url,
@@ -388,7 +362,7 @@ export const useAgentMessage = ({
                                 });
                             }
                             break;
-                            
+
                         case 'message_replace':
                             if (data.answer !== undefined) {
                                 answer = data.answer;
@@ -399,7 +373,7 @@ export const useAgentMessage = ({
                                 });
                             }
                             break;
-                            
+
                         case 'message_end':
                             // 更新会话时间
                             if (realConversationId) {
@@ -427,18 +401,18 @@ export const useAgentMessage = ({
             if (error instanceof Error && error.name === 'AbortError') {
                 return;
             }
-            
+
             const agentError = handleError(error, '发送消息失败');
             updateMessage(tempMessage.id, {
                 status: 'failed',
                 answer: agentError.isNetworkError ? '网络连接异常，请检查网络后重试' : '发送失败，请重试'
             });
-            
+
             if (agentError.code !== 'EMPTY_QUERY') {
                 toast.error(agentError.message);
             }
         } finally {
-            setMessageLoading(false); 
+            setMessageLoading(false);
             setIsSend(false);
             if (chatAbortControllerRef.current === newChatAbortController) {
                 chatAbortControllerRef.current = null;
@@ -449,11 +423,11 @@ export const useAgentMessage = ({
     // 反馈处理
     const handleFeedbackClick = useCallback((message_id: string, rating: "like" | "dislike" | null) => {
         if (message_id.includes('temp-')) return;
-        
+
         updateMessage(message_id, {
             feedback: { rating }
         });
-        
+
         agentFeedbackMessage({
             message_id,
             rating: rating || 'like',
@@ -477,10 +451,10 @@ export const useAgentMessage = ({
     // 重新生成
     const handleRegenerate = useCallback(async (messageId: string) => {
         if (messageId.includes('temp-') || messageLoading) return;
-        
+
         const message = messages.find(m => m.id === messageId);
         if (!message) return;
-        
+
         deleteMessage(messageId);
         await handleSendMessage(message.query);
     }, [deleteMessage, handleSendMessage, messages, messageLoading]);
@@ -491,7 +465,7 @@ export const useAgentMessage = ({
             chatAbortControllerRef.current.abort();
             chatAbortControllerRef.current = null;
         }
-        
+
         if (currentTaskId) {
             try {
                 await agentStopResponding({
@@ -505,7 +479,7 @@ export const useAgentMessage = ({
                 setCurrentTaskId('');
             }
         }
-        
+
         setMessageLoading(false);
         setIsSend(false);
     }, [currentTaskId, appId, appType, setIsSend]);
