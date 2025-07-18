@@ -81,17 +81,26 @@ class ProfileManager:
     def update_user_personalized_info(
         session: Session, user_id: str, personalized_info: str
     ) -> UserProfile | None:
-        storage_profile = session.exec(
-            select(UserProfile).where(UserProfile.user_id == user_id)
-        ).first()
-        if storage_profile is None:
-            raise Exception("User Profile not found")
+        try:
+            storage_profile = session.exec(
+                select(UserProfile).where(UserProfile.user_id == user_id)
+            ).first()
+            if storage_profile is None:
+                raise NotFoundError("User Profile not found")
 
-        storage_profile.personalized_info = personalized_info
+            storage_profile.personalized_info = personalized_info
 
-        session.commit()
-        session.refresh(storage_profile)
-        return storage_profile
+            session.commit()
+            session.refresh(storage_profile)
+            return storage_profile
+        except NotFoundError as e:
+            session.rollback()
+            logger.error(f"update_user_personalized_info error: {e}")
+            raise e
+        except Exception as e:
+            session.rollback()
+            logger.error(f"update_user_personalized_info error: {e}")
+            raise DBError(f"更新个性化信息失败: {e}")
 
     @staticmethod
     def get_one_profile(session: Session, user_id: str):
@@ -140,9 +149,16 @@ class ProfileManager:
 
     @staticmethod
     async def get_one_personalized_info(session: Session, user_id: str) -> str | None:
-        res = session.exec(
-            select(UserProfile).where(UserProfile.user_id == user_id)
-        ).first()
-        if res is None:
-            raise Exception("User Profile not found")
-        return res.personalized_info
+        try:
+            res = session.exec(
+                select(UserProfile).where(UserProfile.user_id == user_id)
+            ).first()
+            if res is None:
+                raise NotFoundError("用户信息未找到")
+            return res.personalized_info
+        except NotFoundError as e:
+            logger.error(f"get_one_personalized_info error: {e}")
+            raise e
+        except Exception as e:
+            logger.error(f"get_one_personalized_info error: {e}")
+            raise DBError(f"获取个性化信息失败: {e}")
