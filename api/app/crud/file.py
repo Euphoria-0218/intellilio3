@@ -1,12 +1,13 @@
 from sqlmodel import Session, select
-from app.models.models import File, Icon  
+from app.models.models import File, Icon
 import logging
 from app.schemas.error import NotFoundError, DBError
 
 logger = logging.getLogger(__name__)
 
+
 class FileManager:
-    
+
     @staticmethod
     def add_file(session: Session, file: File) -> File:
         try:
@@ -18,7 +19,6 @@ class FileManager:
             logger.error(f"add_file error: {e}")
             raise DBError(f"添加文件失败: {e}")
 
-
     @staticmethod
     def get_file_by_id(session: Session, id: str) -> File:
         try:
@@ -29,6 +29,7 @@ class FileManager:
         except Exception as e:
             logger.error(f"get_file_by_id error: {e}")
             raise DBError(f"获取文件失败: {e}")
+
 
 class IconManager:
     @staticmethod
@@ -50,6 +51,8 @@ class IconManager:
             if not icon:
                 raise NotFoundError("图标未找到")
             return icon
+        except NotFoundError as e:
+            raise e
         except Exception as e:
             logger.error(f"get_icon_by_id error: {e}")
             raise DBError(f"获取图标失败: {e}")
@@ -87,7 +90,9 @@ class IconManager:
             raise DBError(f"删除图标失败: {e}")
 
     @staticmethod
-    def list_icons(session: Session, user_id: str = None, limit: int = 20, offset: int = 0):
+    def list_icons(
+        session: Session, user_id: str = None, limit: int = 20, offset: int = 0
+    ):
         try:
             query = select(Icon)
             if user_id:
@@ -97,5 +102,3 @@ class IconManager:
         except Exception as e:
             logger.error(f"list_icons error: {e}")
             raise DBError(f"查询图标列表失败: {e}")
-
-
