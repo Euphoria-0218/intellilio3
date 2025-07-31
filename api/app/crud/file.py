@@ -26,6 +26,9 @@ class FileManager:
             if not file:
                 raise NotFoundError("文件未找到")
             return file
+        except NotFoundError as e:
+            logger.error(f"get_file_by_id error: {e}")
+            raise e
         except Exception as e:
             logger.error(f"get_file_by_id error: {e}")
             raise DBError(f"获取文件失败: {e}")
