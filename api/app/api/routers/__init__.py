@@ -12,3 +12,4 @@ from app.api.routers.userapps_router import userapps_router
 from app.api.routers.community_router import community_router
 from app.api.routers.audio_router import audio_router
 from app.api.routers.agent_router import agent_router
+from app.api.routers.heygen_router import heygen_router

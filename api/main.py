@@ -17,6 +17,7 @@ from app.api.routers import (
     icons_router,
     audio_router,
     agent_router,
+    heygen_router,
     # community_router
 )
 
@@ -80,6 +81,7 @@ app.include_router(icons_router)
 app.include_router(userapps_router)
 app.include_router(audio_router)
 app.include_router(agent_router)
+app.include_router(heygen_router)
 
 # 添加管理员路由
 app.include_router(admin_apps_router)

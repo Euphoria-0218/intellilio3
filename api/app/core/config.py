@@ -392,6 +392,22 @@ class TongYiQwenConfig(BaseSettings):
     )
 
 
+class HeyGenConfig(BaseSettings):
+    """
+    HeyGen配置
+    """
+
+    HEYGEN_BASE_URL: str = Field(
+        description="HeyGen API URL",
+        default="https://api.heygen.com",
+    )
+
+    HEYGEN_API_KEY: str = Field(
+        description="HeyGen API密钥",
+        default="",
+    )
+
+
 class Config(
     SystemSettings,
     ServerConfig,
@@ -406,6 +422,7 @@ class Config(
     DefaultUserConfig,
     SiliconFlowConfig,
     TongYiQwenConfig,
+    HeyGenConfig,
 ):
     model_config = SettingsConfigDict(
         env_file=".env",
