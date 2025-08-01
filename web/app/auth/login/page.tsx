@@ -43,7 +43,7 @@ export default function LoginPage() {
       // 如果没有access token，尝试刷新
       if (!token) {
         const refreshed = await refreshToken();
-        if (refreshed.status === 'success') {
+        if (refreshed) {
           token = getAccessToken(); // 获取新的access token
         } else {
           return false;
@@ -52,7 +52,7 @@ export default function LoginPage() {
 
       if (token) {
         const res = await verifyToken();
-        if (res.status === 'success') {
+        if (res) {
           await userInfo();
           const isMobile = isMobileDevice();
           // 根据设备类型重定向
@@ -62,10 +62,10 @@ export default function LoginPage() {
         
         // 如果token验证失败，尝试刷新
         const refreshed = await refreshToken();
-        if (refreshed.status === 'success') {
+        if (refreshed) {
           // 用新token重试验证
           const retryRes = await verifyToken();
-          if (retryRes.status === 'success') {
+          if (retryRes) {
             await userInfo();
             const isMobile = isMobileDevice();
             router.push(isMobile ? '/v2' : '/home');
@@ -126,17 +126,17 @@ export default function LoginPage() {
         client_type: 'web'
       });
       
-      if (result.status === 'success') {
-        showSuccess(result.msg || '登录成功');
+      if (result) {
+        showSuccess('登录成功');
         await userInfo();
         const isMobile = isMobileDevice();
         // 根据设备类型重定向
         router.push(isMobile ? '/v2' : '/home');
       } else {
-        showError(result.msg || '登录失败');
+        showError('登录失败');
       }
-    } catch {
-      showError('登录失败，请稍后重试');
+    } catch (error) {
+      showError('登录失败，' + error);
     } finally {
       setIsLoading(false);
     }

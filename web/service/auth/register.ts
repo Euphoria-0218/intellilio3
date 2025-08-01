@@ -1,5 +1,4 @@
 import { PublicApiService } from "../base/api-public";
-import { ApiResponse } from "@/models/response";
 
 // 定义注册请求参数类型
 interface RegisterRequest {

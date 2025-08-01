@@ -57,7 +57,7 @@ const AppearanceSettings: React.FC = () => {
                                         <SelectValue placeholder="选择代码样式" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="light" defaultChecked>
+                                        <SelectItem value="light">
                                             <div className="flex items-center gap-2">
                                                 <div className="w-4 h-4 bg-gray-100 border border-gray-300 rounded"></div>
                                                 明亮

@@ -50,8 +50,8 @@ logger = logging.getLogger(__name__)
 logger.log(logging.INFO, settings.model_dump())
 
 
-app = FastAPI(docs_url=None, redoc_url=None)
-# app = FastAPI()
+# app = FastAPI(docs_url=None, redoc_url=None)
+app = FastAPI()
 
 origins = [
     settings.SERVER_CORS_URL,

@@ -156,8 +156,6 @@ class UserAppManager:
                 .join(User, UserApp.owner_id == User.id)
                 .where(UserApp.owner_id == owner_id)
             ).one()
-            if total_count == 0:
-                raise NotFoundError("没有找到任何用户App")
             # 使用JOIN查询获取分页数据和作者名称
             results = session.exec(
                 select(UserApp, User.name)
@@ -204,8 +202,6 @@ class UserAppManager:
                 .join(User, UserApp.owner_id == User.id)
                 .where(UserApp.is_public == True)
             ).one()
-            if total_count == 0:
-                raise NotFoundError("没有找到任何公开用户App")
             # 使用JOIN查询获取分页数据和作者名称
             results = session.exec(
                 select(UserApp, User.name)
@@ -265,8 +261,6 @@ class UserAppManager:
 
             # 获取总记录数
             total_count = session.exec(count_query).one()
-            if total_count == 0:
-                raise NotFoundError("没有找到任何匹配的用户App")
             # 获取分页数据
             results = session.exec(base_query.offset(offset).limit(limit)).all()
 
@@ -317,9 +311,7 @@ class UserAppManager:
                     count_query = count_query.where(condition)
 
             # 获取总记录数
-            total_count = session.exec(count_query).one()
-            if total_count == 0:
-                raise NotFoundError("没有找到任何匹配的用户App")
+            total_count = session.exec(count_query).one()       
             # 获取分页数据
             results = session.exec(base_query.offset(offset).limit(limit)).all()
 

@@ -96,14 +96,14 @@ export default function ResetPasswordPage() {
         new_password: password
       });
 
-      if (result.status === 'success') {
-        showSuccess(result.msg || '密码重置成功！请使用新密码登录');
+      if (result) {
+        showSuccess('密码重置成功！请使用新密码登录');
         router.push('/auth/login');
       } else {
-        showError(result.msg || '密码重置失败，请重试');
+        showError('密码重置失败，请重试');
       }
-    } catch {
-      showError('密码重置失败，请检查网络连接后重试');
+    } catch (error) {
+      showError('密码重置失败，请检查网络连接后重试' + error);
     } finally {
       setIsLoading(false);
     }
@@ -125,15 +125,15 @@ export default function ResetPasswordPage() {
     try {
       const result = await sendPasswordResetCode({ email: email.trim() });
       
-      if (result.status === 'success') {
-        showSuccess(result.msg || '验证码已发送到您的邮箱');
+      if (result) {
+        showSuccess('验证码已发送到您的邮箱');
         setShowVerificationCodeField(true);
         setCodeCountdown(60); // 60秒倒计时
       } else {
-        showError(result.msg || '验证码发送失败');
+        showError('验证码发送失败');
       }
-    } catch {
-      showError('验证码发送失败，请检查网络连接后重试');
+    } catch (error) {
+      showError('验证码发送失败，请检查网络连接后重试' + error);
     } finally {
       setIsCodeLoading(false);
     }
@@ -224,7 +224,7 @@ export default function ResetPasswordPage() {
                     className="mt-1 shrink-0"
                   >
                     {isCodeLoading ? '发送中...' : 
-                     codeCountdown > 0 ? `${codeCountdown}s` : '获取验证码'}
+                    codeCountdown > 0 ? `${codeCountdown}s` : '获取验证码'}
                   </Button>
                 </div>
               </Form.Field>

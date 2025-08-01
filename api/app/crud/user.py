@@ -25,11 +25,13 @@ class UserManager:
                 session.commit()
                 return local_user
             else:
+                # 统一返回相同的错误信息，避免暴露具体原因
                 raise NotFoundError("用户名或密码错误")
         except Exception as e:
             session.rollback()
             logger.error(f"local_login error: {e}")
-            raise NotFoundError(f"登录失败: {e}")
+            # 对于任何异常，都返回统一的错误信息
+            raise NotFoundError("用户名或密码错误")
 
     @staticmethod
     def create_local_user(

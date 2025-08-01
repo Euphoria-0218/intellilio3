@@ -15,15 +15,6 @@ logger = logging.getLogger(__name__)
 
 heygen_router = APIRouter(tags=["数字人接口"])
 
-# CORS (allow all for dev, restrict in prod)
-heygen_router.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # TODO: change to your frontend domain in production
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 
 @heygen_router.get("/heygen/avatars")
 async def list_avatars(request: Request, payload: UserPayloadDep):

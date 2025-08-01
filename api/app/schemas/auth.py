@@ -2,6 +2,8 @@ from pydantic import BaseModel, EmailStr, field_validator, Field
 from datetime import datetime
 import logging
 
+from app.schemas.error import ValidationError
+
 logger = logging.getLogger(__name__)
 
 
@@ -17,19 +19,17 @@ class UserRegister(BaseModel):
     password: str = Field(..., min_length=8, max_length=50)
     invitation_code: str = Field(..., min_length=9, max_length=9)
 
-    @field_validator("password")
-    def password_complexity(cls, v: str):
-        try:
-            if not any(char.isdigit() for char in v):
-                raise ValueError("Password must contain at least one digit")
-            if not any(char.isupper() for char in v):
-                raise ValueError("Password must contain at least one uppercase letter")
-            if not any(char.islower() for char in v):
-                raise ValueError("Password must contain at least one lowercase letter")
-            return v
-        except Exception as e:
-            logger.error(f"Password validation error: {str(e)}")
-            raise e
+
+    def password_complexity(self):
+        v = self.password
+        if not any(char.isdigit() for char in v):
+            raise ValidationError("密码必须包含至少一个数字")
+        if not any(char.isupper() for char in v):
+            raise ValidationError("密码必须包含至少一个大写字母")
+        if not any(char.islower() for char in v):
+            raise ValidationError("密码必须包含至少一个小写字母")
+        return v
+
 
 
 class UserResetPassword(BaseModel):

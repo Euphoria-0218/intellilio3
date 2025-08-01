@@ -1,6 +1,5 @@
 import { getAccessToken, getRefreshToken, removeAccessToken, removeRefreshToken, storeAccessToken, storeRefreshToken } from "@/utils/token";
 import { PublicApiService } from "../base/api-public";
-import { ApiResponse } from "@/models/response";
 
 // 定义登录接口的响应数据类型
 interface LoginResponseData {
@@ -15,9 +14,6 @@ interface LocalLoginRequest {
     password: string;
     client_type?: string;
 }
-
-// 定义验证令牌接口的响应数据类型
-type VerifyTokenResponseData = unknown;
 
 // 定义刷新令牌响应数据类型
 interface RefreshTokenResponseData {
@@ -53,16 +49,18 @@ async function casLogin(ticket: string): Promise<LoginResponseData> {
 }
 
 /**
+/**
  * 验证访问令牌
  */
-async function verifyToken(): Promise<void> {
+async function verifyToken(): Promise<string> {
     const token = getAccessToken();
     if (!token) throw new Error('令牌验证失败！');
-    await PublicApiService.get<VerifyTokenResponseData>('/token/verify', {
+    const response = await PublicApiService.get<string>('/token/verify', {
         headers: {
             Authorization: `Bearer ${token}`
         }
     });
+    return response;
 }
 
 /**

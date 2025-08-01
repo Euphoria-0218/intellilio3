@@ -74,7 +74,19 @@ export default function RegisterPage() {
       return false;
     }
     if (password.length < 8) {
-      showError('密码至少需要6个字符');
+      showError('密码至少需要8个字符');
+      return false;
+    }
+
+    if (password.length > 40) {
+      showError('密码最多40个字符');
+      return false;
+    }
+
+    // 增加密码校验：必须包含大小写字母和数字
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
+    if (!passwordRegex.test(password)) {
+      showError('密码需包含大写字母、小写字母和数字');
       return false;
     }
     if (password !== confirmPassword) {
@@ -113,14 +125,14 @@ export default function RegisterPage() {
         verification_code: showVerificationCodeField ? verificationCode.trim() : undefined
       });
 
-      if (result.status === 'success') {
-        showSuccess(result.msg || '注册成功！请登录您的账号');
+      if (result) {
+        showSuccess('注册成功！请登录您的账号');
         router.push('/auth/login');
       } else {
-        showError(result.msg || '注册失败，请重试');
+        showError('注册失败，请重试');
       }
-    } catch {
-      showError('注册失败，请检查网络连接后重试');
+    } catch (error: any) {
+      showError('注册失败:' + error.message || '未知错误');
     } finally {
       setIsLoading(false);
     }
@@ -142,15 +154,15 @@ export default function RegisterPage() {
     try {
       const result = await sendVerificationCode({ email: email.trim() });
       
-      if (result.status === 'success') {
-        showSuccess(result.msg || '验证码已发送');
+      if (result) {
+        showSuccess('验证码已发送');
         setShowVerificationCodeField(true);
         setCodeCountdown(60); // 60秒倒计时
       } else {
-        showError(result.msg || '验证码发送失败');
+        showError('验证码发送失败');
       }
-    } catch {
-      showError('验证码发送失败，请检查网络连接后重试');
+    } catch (error) {
+      showError('验证码发送失败，请检查网络连接后重试' + error);
     } finally {
       setIsCodeLoading(false);
     }

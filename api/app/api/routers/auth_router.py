@@ -185,14 +185,15 @@ async def local_Login(request: Request, user: UserLogin, session: SessionDep):
         logger.warning(str(e))
         return UnauthorizedErrorModel(msg=str(e))
     except NotFoundError as e:
-        logger.warning(str(e))
-        return NotFoundErrorModel(msg=str(e))
+        # 对于登录失败，统一返回相同的错误信息，避免暴露具体原因
+        logger.warning(f"登录失败: {str(e)}")
+        return UnauthorizedErrorModel(msg="用户名或密码错误")
     except DBError as e:
         logger.error(str(e))
-        return DBErrorModel(msg=str(e))
+        return DBErrorModel(msg="登录失败，请稍后重试")
     except Exception as e:
-        logger.error(str(e))
-        return ResponseModel.error(msg=str(e), code=500)
+        logger.error(f"登录异常: {str(e)}")
+        return ResponseModel.error(msg="登录失败，请稍后重试", code=500)
 
 
 @auth_router.post("/local/register")
@@ -206,6 +207,7 @@ async def register(
         if userRegisterInfo.invitation_code != "nnuai2025":
             raise InputValidationError("Invalid client type")
 
+        
         db_user = UserManager.get_user_by_email(session, userRegisterInfo.email)
         if db_user:
             raise ConflictError("邮箱已注册")
@@ -227,6 +229,9 @@ async def register(
                 role=UserRole.NORMAL,
                 status=UserStatus.ACTIVATE,
             )
+        
+        #校验密码
+        userRegisterInfo.password_complexity()
 
         default_user_info = UserInfo(
             description=None, grade=None, major=None, college=None
@@ -259,6 +264,10 @@ async def register(
         logger.warning(f"注册失败: {str(e)}")
         return ErrorResponseModel(msg=str(e))
     except InputValidationError as e:
+        session.rollback()
+        logger.warning(f"注册失败: {str(e)}")
+        return ErrorResponseModel(msg=str(e))
+    except ValidationError as e:
         session.rollback()
         logger.warning(f"注册失败: {str(e)}")
         return ErrorResponseModel(msg=str(e))
@@ -336,7 +345,8 @@ async def quick_reset_password(
             raise NotFoundError("用户不存在")
 
         if not user.verify_local_user_password(reset_info.old_password):
-            raise ValidationError("源密码错误")
+            # 避免暴露密码错误的具体信息
+            raise ValidationError("原密码错误")
 
         if UserManager.reset_user_password(session, user.id, reset_info.new_password):
             return ResponseModel.success(msg="重置成功")

@@ -263,9 +263,6 @@ async def get_all_tags(request: Request, session: SessionDep, payload: UserPaylo
     """获取所有唯一的标签列表"""
     try:
         tags = UserAppManager.get_all_tags(session=session)
-        if not tags:
-            logger.warning("没有找到任何标签")
-            return NotFoundErrorModel(msg="没有找到任何标签")
         return ResponseModel.success(
             data={"tags": tags, "total_count": len(tags)}, msg="获取标签列表成功"
         )
