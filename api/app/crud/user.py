@@ -132,8 +132,10 @@ class UserManager:
 
     @staticmethod
     def get_user_base_info(session: Session, user_id: str) -> User | None:
-        user = session.exec(select(User).where(User.id == user_id)).first()
-        if user:
+        try:
+            user = session.exec(select(User).where(User.id == user_id)).first()
+            if not user:
+                raise NotFoundError("用户未找到")
             return {
                 "icon": get_userapp_icon_url(user.icon) if user.icon else None,
                 "name": user.name,
@@ -141,7 +143,12 @@ class UserManager:
                 "role": user.role,
                 "auth_type": user.auth_type,
             }
-        return None
+        except NotFoundError as e:
+            logger.error(f"get_user_base_info error: {e}")
+            raise e
+        except Exception as e:
+            logger.error(f"get_user_base_info error: {e}")
+            raise DBError(f"获取用户基本信息失败: {e}")
 
     @staticmethod
     def update_user_icon(session: Session, user_id: str, icon_id: str):
@@ -156,9 +163,10 @@ class UserManager:
 
     @staticmethod
     def update_user_base_name(session: Session, user_id: str, name: str):
-
-        user = session.exec(select(User).where(User.id == user_id)).first()
-        if user:
+        try:
+            user = session.exec(select(User).where(User.id == user_id)).first()
+            if not user:
+                raise NotFoundError("用户未找到")
             if user.auth_type != AuthType.LOCAL:
                 raise DBError("非本地用户无法修改用户名")
 
@@ -167,4 +175,11 @@ class UserManager:
             session.commit()
             session.refresh(user)
             return user
-        return None
+        except NotFoundError as e:
+            session.rollback()
+            logger.error(f"update_user_base_name error: {e}")
+            raise e
+        except Exception as e:
+            session.rollback()
+            logger.error(f"update_user_base_name error: {e}")
+            raise DBError(f"更新用户基本信息失败: {e}")

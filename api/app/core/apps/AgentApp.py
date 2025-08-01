@@ -1,3 +1,4 @@
+from app.schemas.error import ServiceUnavailableError
 from app.core.apps.BaseApp import BaseApp
 from app.schemas.dify import LocalFile, RemoteFile
 from app.core.config import settings
@@ -8,6 +9,7 @@ import time
 import json
 
 BASE_URL = settings.SERVER_PLATFORM_CONSOLE_URL
+
 
 class AgentApp(BaseApp):
     async def create_session(
@@ -48,7 +50,9 @@ class AgentApp(BaseApp):
                     if not response.is_success:
                         error_msg = await AgentApp.parse_error(response)
                         logging.error("创建Agent会话失败")
-                        raise Exception(f"请求失败: {response.status_code} - {error_msg}")
+                        raise Exception(
+                            f"请求失败: {response.status_code} - {error_msg}"
+                        )
                     else:
                         if response_mode == "streaming":
                             async for line in response.aiter_lines():
@@ -73,13 +77,13 @@ class AgentApp(BaseApp):
     async def parse_error(response):
         try:
             # 对于流式响应，需要先读取内容
-            if hasattr(response, 'aread'):
+            if hasattr(response, "aread"):
                 content = await response.aread()
                 try:
-                    error_body = json.loads(content.decode('utf-8'))
+                    error_body = json.loads(content.decode("utf-8"))
                     return json.dumps(error_body)
                 except json.JSONDecodeError:
-                    return content.decode('utf-8')
+                    return content.decode("utf-8")
             else:
                 # 对于普通响应
                 try:
@@ -98,7 +102,9 @@ class AgentApp(BaseApp):
             url = f"{BASE_URL}/files/upload"
             logging.info("正在上传文件")
             async with httpx.AsyncClient() as client:
-                response = await client.post(url, headers=headers, files=files, data=data)
+                response = await client.post(
+                    url, headers=headers, files=files, data=data
+                )
                 if not response.is_success:
                     try:
                         error_data = response.json()
@@ -118,7 +124,9 @@ class AgentApp(BaseApp):
                         "s3_permission_denied": "无权限上传文件到 S3",
                         "s3_file_too_large": "文件超出 S3 大小限制",
                     }
-                    error_msg = error_mapping.get(error_code, f"未知错误: {error_message}")
+                    error_msg = error_mapping.get(
+                        error_code, f"未知错误: {error_message}"
+                    )
                     logging.error("文件上传失败")
                     raise Exception(
                         f"文件上传失败: {response.status_code} {response.reason_phrase}: {error_msg}"
@@ -130,7 +138,10 @@ class AgentApp(BaseApp):
             try:
                 return {"msg": error_code, "code": response.status_code}
             except:
-                return {"msg": str(error), "code": getattr(response, 'status_code', 500)}
+                return {
+                    "msg": str(error),
+                    "code": getattr(response, "status_code", 500),
+                }
 
     async def stop_responding(self, task_id: str, user: str):
         try:
@@ -148,9 +159,11 @@ class AgentApp(BaseApp):
                 return result
         except Exception as e:
             logging.error("停止Agent会话时出错:%s", e)
-            raise
+            raise ServiceUnavailableError(f"停止Agent会话失败: {str(e)}")
 
-    async def feedback_message(self, message_id: str, rating: str, user: str, content: str):
+    async def feedback_message(
+        self, message_id: str, rating: str, user: str, content: str
+    ):
         try:
             headers = {
                 "Authorization": f"Bearer {self.api_key}",
@@ -166,7 +179,7 @@ class AgentApp(BaseApp):
                 return result
         except Exception as e:
             logging.error("反馈Agent消息时出错:%s", e)
-            raise
+            raise ServiceUnavailableError(f"反馈Agent消息失败: {str(e)}")
 
     async def get_next_suggest_question(self, message_id: str, user: str):
         try:
@@ -183,7 +196,7 @@ class AgentApp(BaseApp):
                 return result
         except Exception as e:
             logging.error("获取Agent建议问题时出错:%s", e)
-            raise
+            raise ServiceUnavailableError(f"获取Agent建议问题失败: {str(e)}")
 
     async def get_history_messages(
         self, conversation_id: str, user_id: str, first_id: str = "", limit: int = 20
@@ -196,14 +209,21 @@ class AgentApp(BaseApp):
                 response = await client.get(url, headers=headers)
                 if not response.is_success:
                     error_msg = await AgentApp.parse_error(response)
-                    logging.error(f"获取Agent历史会话失败: {response.status_code} - {error_msg}")
-                    raise Exception(f"获取Agent历史会话失败: {response.status_code} - {error_msg}")
+                    logging.error(
+                        f"获取Agent历史会话失败: {response.status_code} - {error_msg}"
+                    )
+                    raise Exception(
+                        f"获取Agent历史会话失败: {response.status_code} - {error_msg}"
+                    )
                 result = response.json()
-                logging.info("成功获得Agent历史会话", extra={
-                    "message_count": len(result.get("data", [])),
-                    "has_more": result.get("has_more", False)
-                })
+                logging.info(
+                    "成功获得Agent历史会话",
+                    extra={
+                        "message_count": len(result.get("data", [])),
+                        "has_more": result.get("has_more", False),
+                    },
+                )
                 return result
         except Exception as e:
             logging.error("获取Agent历史会话时出错:%s", e)
-            raise
+            raise ServiceUnavailableError(f"获取Agent历史会话失败: {str(e)}")

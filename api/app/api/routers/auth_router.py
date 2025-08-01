@@ -32,8 +32,24 @@ from app.core.config import settings
 from app.utils.time import utc_now_datetime
 from app.utils.role import set_role_by_identity_id
 from sqlalchemy.exc import SQLAlchemyError
-from app.schemas.error import NotFoundError, DBError
-from app.schemas.response import ResponseModel
+from app.schemas.error import (
+    NotFoundError,
+    DBError,
+    UnauthorizedError,
+    ConflictError,
+    InputValidationError,
+    ValidationError,
+    BusinessLogicError,
+)
+from app.schemas.response import (
+    ResponseModel,
+    NotFoundErrorModel,
+    DBErrorModel,
+    UnauthorizedErrorModel,
+    ErrorResponseModel,
+    ValidationErrorModel,
+    BusinessErrorModel,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -52,7 +68,7 @@ async def get(
 ):
     try:
         if not ticket:
-            raise HTTPException(status_code=400, content="请提供ticket参数")
+            raise UnauthorizedError("请提供ticket参数")
 
         user_cas_id, user_name = verify_cas_ticket(ticket)
 
@@ -117,16 +133,19 @@ async def get(
             ).model_dump()
         else:
             return ResponseModel.error(msg="Invalid credentials", code=401).model_dump()
-
+    except UnauthorizedError as e:
+        # 处理未授权错误
+        logger.warning("CAS validation error: %s", e)
+        return UnauthorizedErrorModel(msg=str(e))
     except SQLAlchemyError as e:
         session.rollback()
         logger.error("Database error: %s", e)
-        raise HTTPException(status_code=500, detail="Database error")
+        return DBErrorModel(msg="Database error")
 
     except Exception as e:
         # 处理请求过程中出现的错误
         logger.error("CAS validation error: %s", e)
-        raise HTTPException(status_code=500, detail="CAS validation error")
+        return ResponseModel.error(code=500, msg="CAS validation error")
 
 
 @auth_router.post("/local/login")
@@ -134,16 +153,13 @@ async def get(
 async def local_Login(request: Request, user: UserLogin, session: SessionDep):
     try:
         if user.client_type != "web":
-            raise HTTPException(status_code=400, detail="Invalid client type")
+            raise InputValidationError("Invalid client type")
         client_ip = get_client_ip(request)
         user_data = UserManager.local_login(session, user, client_ip)
-        if user_data:
-            if user_data.status == UserStatus.BANNED:
-                raise HTTPException(status_code=401, detail="用户被封禁")
-            elif user_data.status == UserStatus.PENNING:
-                raise HTTPException(status_code=401, detail="账户未激活")
-        else:
-            raise NotFoundError("用户名或密码错误")
+        if user_data.status == UserStatus.BANNED:
+            raise UnauthorizedError("用户被封禁")
+        elif user_data.status == UserStatus.PENNING:
+            raise UnauthorizedError("账户未激活")
         jwt_data = {
             "id": str(user_data.id),
             "name": user_data.name,
@@ -162,18 +178,21 @@ async def local_Login(request: Request, user: UserLogin, session: SessionDep):
             },
             msg="Local login successful",
         ).model_dump()
-    except HTTPException as e:
+    except InputValidationError as e:
         logger.warning(str(e))
-        raise e
+        return ErrorResponseModel(msg=str(e))
+    except UnauthorizedError as e:
+        logger.warning(str(e))
+        return UnauthorizedErrorModel(msg=str(e))
     except NotFoundError as e:
         logger.warning(str(e))
-        raise HTTPException(status_code=404, detail="用户名或密码错误")
+        return NotFoundErrorModel(msg=str(e))
     except DBError as e:
         logger.error(str(e))
-        raise HTTPException(status_code=500, detail="数据库操作失败")
+        return DBErrorModel(msg=str(e))
     except Exception as e:
         logger.error(str(e))
-        raise HTTPException(status_code=500, detail="服务器内部错误")
+        return ResponseModel.error(msg=str(e), code=500)
 
 
 @auth_router.post("/local/register")
@@ -185,11 +204,11 @@ async def register(
 ):
     try:
         if userRegisterInfo.invitation_code != "nnuai2025":
-            raise HTTPException(status_code=400, detail="Invalid client type")
+            raise InputValidationError("Invalid client type")
 
         db_user = UserManager.get_user_by_email(session, userRegisterInfo.email)
         if db_user:
-            raise HTTPException(status_code=400, detail="Email already registered")
+            raise ConflictError("邮箱已注册")
 
         if settings.SERVER_EMAIL_ENABLED:
             user = User.create_local_user(
@@ -235,19 +254,23 @@ async def register(
                 msg="注册成功，请在邮箱中激活账号"
             ).model_dump()
         return ResponseModel.success(msg="注册成功").model_dump()
-    except HTTPException as e:
+    except ConflictError as e:
         session.rollback()
-        logger.error(f"注册失败: {e.detail}")
-        raise e
+        logger.warning(f"注册失败: {str(e)}")
+        return ErrorResponseModel(msg=str(e))
+    except InputValidationError as e:
+        session.rollback()
+        logger.warning(f"注册失败: {str(e)}")
+        return ErrorResponseModel(msg=str(e))
     except Exception as e:
         session.rollback()
-        logger.error(f"注册失败: {e}")
+        logger.error(f"注册失败: {str(e)}")
         user = UserManager.get_user_by_email(
             session, userRegisterInfo.email
         )  # 出现错误时防止注册信息已经创建无法重新注册
         if user:
             UserManager.delete_user(session, user.id)
-        raise HTTPException(status_code=500, detail="注册失败")
+        return ResponseModel.error(msg="注册失败，请稍后重试", code=500)
 
 
 @auth_router.post("/local/reset-password")
@@ -255,37 +278,48 @@ async def register(
 async def reset_password(
     request: Request, reset_info: UserResetPassword, session: SessionDep
 ):
+    try:
+        user = UserManager.get_user_by_email(session, reset_info.email)
+        if not user:
+            raise NotFoundError("用户不存在")
 
-    user = UserManager.get_user_by_email(session, reset_info.email)
-    if not user:
-        raise HTTPException(status_code=404, detail="用户不存在")
+        if user.verify_local_user_password(reset_info.password):
+            raise BusinessLogicError("新密码不能与旧密码相同")
 
-    if user.verify_local_user_password(reset_info.password):
-        raise HTTPException(status_code=400, detail="新密码不能与旧密码")
+        if settings.SERVER_EMAIL_ENABLED and settings.SERVER_EMAIL_ENABLED:
+            if not UserManager.reset_user_password(
+                session, user.id, reset_info.password
+            ):
+                raise HTTPException(status_code=500, detail="重置密码失败")
 
-    if settings.SERVER_EMAIL_ENABLED and settings.SERVER_EMAIL_ENABLED:
-        if not UserManager.reset_user_password(session, user.id, reset_info.password):
-            raise HTTPException(status_code=500, detail="重置密码失败")
+            if not UserManager.update_user_status(session, user.id, UserStatus.PENNING):
+                raise HTTPException(status_code=500, detail="重置密码失败")
 
-        if not UserManager.update_user_status(session, user.id, UserStatus.PENNING):
-            raise HTTPException(status_code=500, detail="重置密码失败")
+            email_token = generate_auth_token(user.email)
+            email_data = generate_reset_password_email(
+                email_to=user.email, email=user.email, token=email_token
+            )
+            send_email(
+                email_to=user.email,
+                subject=email_data.subject,
+                html_content=email_data.html_content,
+            )
 
-        email_token = generate_auth_token(user.email)
-        email_data = generate_reset_password_email(
-            email_to=user.email, email=user.email, token=email_token
-        )
-        send_email(
-            email_to=user.email,
-            subject=email_data.subject,
-            html_content=email_data.html_content,
-        )
+            return ResponseModel.success(msg="重置成功，请在邮箱中确认").model_dump()
 
-        return ResponseModel.success(msg="重置成功，请在邮箱中确认").model_dump()
-
-    if UserManager.reset_user_password(session, user.id, reset_info.password):
-        return ResponseModel.success(msg="重置成功").model_dump()
-    else:
-        raise HTTPException(status_code=400, detail="重置失败")
+        if UserManager.reset_user_password(session, user.id, reset_info.password):
+            return ResponseModel.success(msg="重置成功").model_dump()
+        else:
+            raise HTTPException(status_code=400, detail="重置失败")
+    except NotFoundError as e:
+        logger.error(str(e))
+        return NotFoundErrorModel(msg=str(e))
+    except BusinessLogicError as e:
+        logger.error(str(e))
+        return BusinessErrorModel(msg=str(e))
+    except Exception as e:
+        logger.error(str(e))
+        return ResponseModel.error(code=500, msg="重置失败")
 
 
 @auth_router.post("/local/quick-reset-password")
@@ -296,18 +330,27 @@ async def quick_reset_password(
     session: SessionDep,
     payload: UserPayloadDep,
 ):
+    try:
+        user = UserManager.get_user_by_id(session, payload["id"])
+        if not user:
+            raise NotFoundError("用户不存在")
 
-    user = UserManager.get_user_by_id(session, payload["id"])
-    if not user:
-        raise HTTPException(status_code=404, detail="用户不存在")
+        if not user.verify_local_user_password(reset_info.old_password):
+            raise ValidationError("源密码错误")
 
-    if not user.verify_local_user_password(reset_info.old_password):
-        raise HTTPException(status_code=400, detail="源密码错误")
-
-    if UserManager.reset_user_password(session, user.id, reset_info.new_password):
-        return ResponseModel.success(msg="重置成功")
-    else:
-        raise HTTPException(status_code=400, detail="重置失败")
+        if UserManager.reset_user_password(session, user.id, reset_info.new_password):
+            return ResponseModel.success(msg="重置成功")
+        else:
+            raise HTTPException(status_code=400, detail="重置失败")
+    except NotFoundError as e:
+        logger.error(str(e))
+        return NotFoundErrorModel(msg=str(e))
+    except ValidationError as e:
+        logger.error(str(e))
+        return ValidationErrorModel(msg=str(e))
+    except Exception as e:
+        logger.error(str(e))
+        return ResponseModel.error(code=500, msg="重置失败")
 
 
 @auth_router.post("/auth/verify")
@@ -316,17 +359,26 @@ async def reset_password_by_token(request: Request, token: str, session: Session
     """
     验证激活账户以及重置密码的token
     """
-    email = verify_auth_token(token)
-    if not email:
-        raise HTTPException(status_code=400, detail="无效的token")
+    try:
+        email = verify_auth_token(token)
+        if not email:
+            raise UnauthorizedError("无效的token")
 
-    user = UserManager.get_user_by_email(session, email)
+        user = UserManager.get_user_by_email(session, email)
 
-    if not user:
-        raise HTTPException(status_code=400, detail="用户不存在")
+        if not user:
+            raise NotFoundError("用户不存在")
 
-    if UserManager.update_user_status(session, user.id, UserStatus.ACTIVATE):
-        return ResponseModel.success(msg="用户状态已更新为激活").model_dump()
+        if UserManager.update_user_status(session, user.id, UserStatus.ACTIVATE):
+            return ResponseModel.success(msg="用户状态已更新为激活").model_dump()
+    except UnauthorizedError as e:
+        logger.error(f"验证失败: {str(e)}")
+        return UnauthorizedErrorModel(msg=str(e))
+    except NotFoundError as e:
+        logger.error(f"验证失败: {str(e)}")
+        return NotFoundErrorModel(msg=str(e))
+    except Exception as e:
+        return ResponseModel.error(code=500, msg=f"验证失败: {str(e)}").model_dump()
 
 
 @auth_router.get("/token/verify")
@@ -349,19 +401,29 @@ async def refresh_token_route(
     """
     利用 refresh_token 刷新 access_token 令牌
     """
-    user = UserManager.get_user_by_id(session, payload["id"])
-    if not user:
-        raise HTTPException(status_code=403, detail="Access denied")
+    try:
+        user = UserManager.get_user_by_id(session, payload["id"])
+        if not user:
+            raise NotFoundError("Access denied")
 
-    if user.is_banned:
-        raise HTTPException(status_code=403, detail="User is banned")
+        if user.is_banned:
+            raise UnauthorizedError("User is banned")
 
-    new_access_token = create_access_token(data=payload)
+        new_access_token = create_access_token(data=payload)
 
-    return ResponseModel.success(
-        data={
-            "access_token": new_access_token,
-            "token_type": "bearer",
-        },
-        msg="Token refreshed successfully",
-    ).model_dump()
+        return ResponseModel.success(
+            data={
+                "access_token": new_access_token,
+                "token_type": "bearer",
+            },
+            msg="Token refreshed successfully",
+        ).model_dump()
+    except NotFoundError as e:
+        logger.error(f"Token refresh error: {str(e)}")
+        return NotFoundErrorModel(msg=str(e))
+    except UnauthorizedError as e:
+        logger.error(f"Token refresh error: {str(e)}")
+        return UnauthorizedErrorModel(msg=str(e))
+    except Exception as e:
+        logger.error(f"Token refresh error: {str(e)}")
+        return ResponseModel.error(code=500, msg="Token refresh failed")
