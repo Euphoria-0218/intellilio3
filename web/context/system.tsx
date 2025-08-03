@@ -3,6 +3,9 @@ import React, { createContext, useContext, useState, ReactNode, useCallback, use
 import { PublicApiService } from '@/service/base/api-public';
 import { SystemInfo } from '@/models/system';
 
+// 强制启用登录功能（仅用于测试）
+// 修改此处为 true 可临时开启登录功能，无需依赖后端配置
+const FORCE_ENABLE_LOGIN = true;
 
 // 上下文类型定义
 interface SystemContextType {
@@ -37,6 +40,7 @@ export const SystemProvider: React.FC<SystemProviderProps> = ({ children }) => {
   const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
   // 保存系统信息到 sessionStorge
   const saveSystemInfoToStorage = useCallback((info: SystemInfo) => {
     try {
@@ -64,14 +68,28 @@ export const SystemProvider: React.FC<SystemProviderProps> = ({ children }) => {
     
     try {
       const info = await fetchSystemInfo();
+      
+      // 强制启用登录功能（仅用于测试）
+      if (FORCE_ENABLE_LOGIN) {
+        info.ENABLE_USER_LOGIN_WITH_EMAIL = true;
+        info.ENABLE_USER_LOGIN_WITH_CAS = true;
+        info.ENABLE_USER_REGISTER = true; // 可选：同时启用注册功能
+      }
+      
       setSystemInfo(info);
       saveSystemInfoToStorage(info);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '获取系统信息失败';
       setError(errorMessage);
       
-      // 如果获取失败，使用默认值（移除对 systemInfo 的依赖）
-      setSystemInfo(prevInfo => prevInfo || defaultSystemInfo);
+      // 如果获取失败，使用默认值并应用测试配置
+      const testInfo = { ...defaultSystemInfo };
+      if (FORCE_ENABLE_LOGIN) {
+        testInfo.ENABLE_USER_LOGIN_WITH_EMAIL = true;
+        testInfo.ENABLE_USER_LOGIN_WITH_CAS = true;
+        testInfo.ENABLE_USER_REGISTER = true;
+      }
+      setSystemInfo(testInfo);
     } finally {
       setIsLoading(false);
     }
@@ -98,7 +116,15 @@ export const SystemProvider: React.FC<SystemProviderProps> = ({ children }) => {
           const now = Date.now();
           
           if (now - timestamp < 24 * 60 * 60 * 1000) {
-            setSystemInfo(JSON.parse(storedInfo));
+            const info = JSON.parse(storedInfo);
+            
+            // 应用测试配置（如果启用）
+            if (FORCE_ENABLE_LOGIN) {
+              info.ENABLE_USER_LOGIN_WITH_EMAIL = true;
+              info.ENABLE_USER_LOGIN_WITH_CAS = true;
+            }
+            
+            setSystemInfo(info);
             return; // 使用缓存数据，直接返回
           } else {
             // 数据过期，清除缓存
@@ -116,6 +142,14 @@ export const SystemProvider: React.FC<SystemProviderProps> = ({ children }) => {
       
       try {
         const response = await PublicApiService.get<SystemInfo>('/system/info');
+        
+        // 应用测试配置（如果启用）
+        if (FORCE_ENABLE_LOGIN) {
+          response.ENABLE_USER_LOGIN_WITH_EMAIL = true;
+          response.ENABLE_USER_LOGIN_WITH_CAS = true;
+          response.ENABLE_USER_REGISTER = true;
+        }
+        
         setSystemInfo(response);
 
         try {
@@ -127,7 +161,14 @@ export const SystemProvider: React.FC<SystemProviderProps> = ({ children }) => {
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : '获取系统信息失败';
         setError(errorMessage);
-        setSystemInfo(defaultSystemInfo);
+        
+        // 使用默认值并应用测试配置
+        const testInfo = { ...defaultSystemInfo };
+        if (FORCE_ENABLE_LOGIN) {
+          testInfo.ENABLE_USER_LOGIN_WITH_EMAIL = true;
+          testInfo.ENABLE_USER_LOGIN_WITH_CAS = true;
+        }
+        setSystemInfo(testInfo);
       } finally {
         setIsLoading(false);
       }
@@ -136,10 +177,18 @@ export const SystemProvider: React.FC<SystemProviderProps> = ({ children }) => {
     initializeSystemInfo();
   }, []);
 
+  // 定期刷新系统信息
   useEffect(() => {
     const interval = setInterval(async () => {
       try {
         const response = await PublicApiService.get<SystemInfo>('/system/info');
+        
+        // 应用测试配置（如果启用）
+        if (FORCE_ENABLE_LOGIN) {
+          response.ENABLE_USER_LOGIN_WITH_EMAIL = true;
+          response.ENABLE_USER_LOGIN_WITH_CAS = true;
+        }
+        
         setSystemInfo(response);
         try {
           sessionStorage.setItem(SYSTEM_INFO_STORAGE_KEY, JSON.stringify(response));
@@ -152,7 +201,6 @@ export const SystemProvider: React.FC<SystemProviderProps> = ({ children }) => {
       }
     }, 24 * 60 * 60 * 1000); 
     return () => clearInterval(interval);
-    
   }, []);
 
   const contextValue: SystemContextType = {
@@ -200,4 +248,4 @@ export const useSystemConfig = () => {
     // 是否已加载
     isSystemConfigLoaded: !!systemInfo,
   };
-}; 
+};
