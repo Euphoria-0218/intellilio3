@@ -13,3 +13,6 @@ volumes/
 # 忽略 npm 的 lock 文件，如果你不想追踪它的话
 package-lock.json
 yarn.lock
+
+# 环境变量文件（含密钥，不入库）
+.env
